@@ -1,0 +1,8 @@
+
+# Loads late, after zprofile and zshrc
+
+typeset -U path
+[ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
+
+# Aliases
+
