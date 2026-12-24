@@ -2,7 +2,56 @@
 # Loads late, after zprofile and zshrc
 
 typeset -U path
+
+# global local commands (like MacPorts)
+[ -d /opt/local ] && path=(/opt/local/bin /opt/local/sbin $path)
+
+# user local commands
 [ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
 
-# Aliases
+
+# --- Activate mise ---
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate zsh)"
+fi
+
+# --- Prompt: Pure ---
+autoload -U promptinit; promptinit
+fpath+=(
+  /opt/homebrew/share/zsh/site-functions
+  /opt/local/share/zsh/site-functions
+  "$HOME/.local/share/mise/installs/github-sindresorhus-pure/latest"
+)
+if (( ${prompt_themes[(Ie)pure]} )); then
+  prompt pure
+else
+  # Clean fallback prompt when Pure isn't installed
+  PROMPT='%F{blue}%~%f %# '
+fi
+
+# --- Modern CLI Integrations ---
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  source <(fzf --zsh) 2>/dev/null || true
+fi
+
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -la --icons --group-directories-first --git'
+  alias tree='eza --tree --icons'
+fi
+
+if command -v bat >/dev/null 2>&1; then
+  alias cat='bat --paging=never'
+elif command -v batcat >/dev/null 2>&1; then
+  alias bat='batcat'
+  alias cat='batcat --paging=never'
+fi
+
+if command -v rg >/dev/null 2>&1; then
+  alias grep='rg'
+fi
 

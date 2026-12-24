@@ -1,0 +1,14 @@
+{{ if ne .chezmoi.os "darwin" }}
+Library/
+{{ end }}
+
+{{ if .isContainer }}
+.ssh/id_*
+!*.pub
+{{ end }}
+
+# Temporary files: legacy
+dotfile_mgr.py
+LICENSE
+README.md
+Makefile

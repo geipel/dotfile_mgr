@@ -11,7 +11,12 @@ setopt HIST_IGNORE_DUPS      # Skip consecutive duplicate commands
 setopt HIST_IGNORE_SPACE     # Ignore commands starting with a space
 setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
 
-# Homebrew
-[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  # Homebrew on arm64 by default
+  eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+elif [[ -x /opt/local/bin/brew ]]; then
+  # Homebrew on amd64 when installed
+  eval "$(/opt/local/bin/brew shellenv zsh)"
+fi
 
 

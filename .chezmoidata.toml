@@ -1,0 +1,42 @@
+[packages.darwin.arm64]
+  brews = [
+    "mise",
+    "pure",
+    "python",
+    "uv",
+    "zoxide",
+    "fzf",
+    "ripgrep",
+    "eza",
+    "bat",
+    "git-delta",
+  ]
+
+[packages.darwin.other]
+  ports = [
+    "mise",
+    "python313",
+    "uv",
+    "zoxide",
+    "fzf",
+    "ripgrep",
+    "eza",
+    "bat",
+    "git-delta",
+  ]
+
+[packages.ubuntu]
+  apts = [
+    "curl",
+    "git",
+    "zsh",
+    "python3",
+    "python3-venv",
+    "zoxide",
+    "fzf",
+    "ripgrep",
+    "bat",
+    "eza",
+    "git-delta",
+  ]
+
