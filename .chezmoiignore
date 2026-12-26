@@ -1,3 +1,7 @@
+LICENSE
+README.md
+.github/
+
 {{ if ne .chezmoi.os "darwin" }}
 Library/
 {{ end }}
@@ -9,6 +13,4 @@ Library/
 
 # Temporary files: legacy
 dotfile_mgr.py
-LICENSE
-README.md
 Makefile
