@@ -2,5 +2,5 @@
 python = "latest"
 uv = "latest"
 node = "lts"
+actionlint = "latest"
 "github:sindresorhus/pure" = "latest"
-

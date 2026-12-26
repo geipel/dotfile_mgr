@@ -1,3 +1,20 @@
 
 # Loads first, before zprofile and zshrc
 
+
+# --- XDG Base Directories ---
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_STATE_HOME="$HOME/.local/state"
+export XDG_CACHE_HOME="$HOME/.cache"
+
+export XDG_BIN_HOME="$HOME/.local/bin"
+
+typeset -U path
+
+# global local commands (like MacPorts)
+[ -d /opt/local ] && path=(/opt/local/bin /opt/local/sbin $path)
+
+# user local commands
+[ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
+

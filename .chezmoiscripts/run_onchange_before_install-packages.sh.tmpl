@@ -1,0 +1,59 @@
+{{- $isDarwin := eq .chezmoi.os "darwin" -}}
+{{- $isUbuntu := and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "ubuntu") -}}
+{{- if and .installPackages (not .isContainer) (or $isDarwin $isUbuntu) -}}
+#!/bin/bash
+set -euo pipefail
+
+# Trigger re-run when package lists change:
+# darwin.arm64: {{ .packages.darwin.arm64 | toJson }}
+# darwin.other: {{ .packages.darwin.other | toJson }}
+# ubuntu:       {{ .packages.ubuntu | toJson }}
+
+{{- if $isDarwin }}
+sudo -v
+( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
+trap 'sudo -k' EXIT
+
+  {{- if eq .chezmoi.arch "arm64" }}
+export PATH="/opt/homebrew/bin:$PATH"
+if ! command -v brew >/dev/null 2>&1; then
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://githubusercontent.com)"
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
+brew update
+brew bundle --file=/dev/stdin <<EOF_BREW
+{{- range .packages.darwin.arm64.taps }}
+tap {{ . | quote }}
+{{- end }}
+{{- range .packages.darwin.arm64.brews }}
+brew {{ . | quote }}
+{{- end }}
+{{- range .packages.darwin.arm64.casks }}
+cask {{ . | quote }}
+{{- end }}
+EOF_BREW
+brew upgrade
+
+  {{- else }}
+export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
+sudo port selfupdate
+sudo port install {{ .packages.darwin.other.ports | join " " }}
+sudo port select --set python python313 || true
+sudo port select --set python3 python313 || true
+sudo port upgrade outdated || true
+  {{- end }}
+
+{{- else if $isUbuntu }}
+sudo -v
+( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
+trap 'sudo -k' EXIT
+
+sudo apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y {{ .packages.ubuntu.apts | join " " }}
+
+{{- else }}
+echo "No package list configured for OS '{{ .chezmoi.os }}' / arch '{{ .chezmoi.arch }}'." >&2
+exit 1
+{{- end }}
+{{- end }}

@@ -1,8 +1,22 @@
-[core]
-	autocrlf = input
-	editor = code --wait
 [user]
 	email = geipel@gmail.com
 	name = Mike Geipel
+
 [color]
 	ui = true
+
+[core]
+	autocrlf = input
+	editor = code --wait
+{{- if lookPath "delta" }}
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	side-by-side = true
+	line-numbers = true
+{{- end }}
+
+[merge]
+    conflictstyle = zdiff3

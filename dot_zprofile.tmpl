@@ -1,6 +1,7 @@
 
 # Loads only for interactive shells, after zshenv and before zshrc
 
+
 export HISTFILE=~/.zsh_history
 export HISTSIZE=100000
 export SAVEHIST=100000
@@ -11,12 +12,21 @@ setopt HIST_IGNORE_DUPS      # Skip consecutive duplicate commands
 setopt HIST_IGNORE_SPACE     # Ignore commands starting with a space
 setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
 
-if [[ -x /opt/homebrew/bin/brew ]]; then
-  # Homebrew on arm64 by default
-  eval "$(/opt/homebrew/bin/brew shellenv zsh)"
-elif [[ -x /opt/local/bin/brew ]]; then
-  # Homebrew on amd64; in case it's used instead of MacPorts
-  eval "$(/opt/local/bin/brew shellenv zsh)"
-fi
+# --- Environment & PATH Setup ---
+{{- if eq .chezmoi.os "darwin" }}
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    # Homebrew on arm64 by default
+    eval "$(/opt/homebrew/bin/brew shellenv zsh)"
+  elif [[ -x /opt/local/bin/brew ]]; then
+    # Homebrew on amd64; in case it's used instead of MacPorts
+    eval "$(/opt/local/bin/brew shellenv zsh)"
+  fi
+{{- end }}
 
+export PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$PATH"
+
+# --- Expose mise tools (python, uv, node) to GUI apps & non-interactive scripts ---
+if command -v mise >/dev/null 2>&1; then
+  eval "\$(mise activate zsh --shims)"
+fi
 

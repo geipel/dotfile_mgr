@@ -1,0 +1,16 @@
+{{- if not .isContainer -}}
+#!/bin/bash
+set -euo pipefail
+
+# Re-run whenever dot_config/mise/config.toml changes:
+# sha256: {{ include "dot_config/mise/config.toml" | sha256sum }}
+
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/opt/local/bin:$PATH"
+
+if command -v mise >/dev/null 2>&1; then
+    echo "Installing/updating mise tools..."
+    mise install --yes
+else
+    echo "Warning: mise not found in PATH; skipping mise install." >&2
+fi
+{{- end -}}

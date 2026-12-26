@@ -1,16 +1,8 @@
 
 # Loads late, after zprofile and zshrc
 
-typeset -U path
 
-# global local commands (like MacPorts)
-[ -d /opt/local ] && path=(/opt/local/bin /opt/local/sbin $path)
-
-# user local commands
-[ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
-
-
-# --- Activate mise ---
+# --- Activate full dynamic mise hooks (overrides shims in interactive shells) ---
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
@@ -20,7 +12,7 @@ autoload -U promptinit; promptinit
 fpath+=(
   /opt/homebrew/share/zsh/site-functions
   /opt/local/share/zsh/site-functions
-  "$HOME/.local/share/mise/installs/github-sindresorhus-pure/latest"
+  "$XDG_DATA_HOME/mise/installs/github-sindresorhus-pure/latest"
 )
 if (( ${prompt_themes[(Ie)pure]} )); then
   prompt pure
@@ -54,4 +46,3 @@ fi
 if command -v rg >/dev/null 2>&1; then
   alias grep='rg'
 fi
-

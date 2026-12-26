@@ -1,0 +1,158 @@
+name: Test Dotfiles
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  lint-shell:
+    name: Lint (ShellCheck & actionlint)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install chezmoi, ShellCheck, and actionlint
+        run: |
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck
+          bash <(curl -fsSL https://githubusercontent.com)
+          mv ./actionlint "$HOME/.local/bin/actionlint"
+
+      - name: Lint GitHub Actions workflows with actionlint
+        env:
+          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
+        run: actionlint -color
+
+      - name: Lint rendered Bash dotfiles and scripts
+        env:
+          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
+        run: |
+          chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
+
+          # Lint rendered Bash profile & rc files
+          chezmoi execute-template < "${{ github.workspace }}/dot_bash_profile.tmpl" \
+            | shellcheck --shell=bash --exclude=SC1091 -
+          chezmoi execute-template < "${{ github.workspace }}/dot_bashrc.tmpl" \
+            | shellcheck --shell=bash --exclude=SC1090,SC1091 -
+
+          # Lint mise install script
+          chezmoi execute-template < "${{ github.workspace }}/.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
+            | shellcheck --shell=bash -
+
+          # Lint gated package install script & on-demand helper across all 3 target OS/arch branches
+          for script in \
+            ".chezmoiscripts/run_onchange_before_install-packages.sh.tmpl" \
+            "dot_local/bin/executable_install-packages.tmpl"; do
+            chezmoi execute-template \
+              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
+              < "${{ github.workspace }}/${script}" \
+              | shellcheck --shell=bash -
+
+            chezmoi execute-template \
+              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
+              < "${{ github.workspace }}/${script}" \
+              | shellcheck --shell=bash -
+
+            chezmoi execute-template \
+              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}' \
+              < "${{ github.workspace }}/${script}" \
+              | shellcheck --shell=bash -
+          done
+
+  test-host:
+    name: chezmoi apply (${{ matrix.os }})
+    needs: lint-shell
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install chezmoi
+        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+
+      - name: Initialize and apply dotfiles (installPackages=false)
+        env:
+          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
+        run: |
+          chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
+          chezmoi data | grep -q '"installPackages": false'
+          chezmoi apply --source="${{ github.workspace }}" --force
+
+      - name: Verify deployed files, executable permissions & shell syntax
+        run: |
+          test -f "$HOME/.zshrc"
+          test -f "$HOME/.zprofile"
+          test -f "$HOME/.bashrc"
+          test -f "$HOME/.bash_profile"
+          test -f "$HOME/.gitconfig"
+          test -f "$HOME/.config/mise/config.toml"
+          test -x "$HOME/.local/bin/install-packages"
+          test ! -f "$HOME/README.md"
+          test ! -d "$HOME/.github"
+
+          bash -n "$HOME/.bash_profile"
+          bash -n "$HOME/.bashrc"
+          bash -n "$HOME/.local/bin/install-packages"
+          if command -v zsh >/dev/null 2>&1; then
+            zsh -n "$HOME/.zprofile"
+            zsh -n "$HOME/.zshrc"
+          fi
+
+  test-container:
+    name: chezmoi apply (Ubuntu Docker container)
+    needs: lint-shell
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+
+    steps:
+      - name: Install minimal container prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install chezmoi
+        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+
+      - name: Initialize and apply dotfiles (including scripts)
+        env:
+          PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        run: |
+          chezmoi init --source="${{ github.workspace }}"
+          chezmoi data | grep -q '"isContainer": true'
+          chezmoi data | grep -q '"installPackages": false'
+          chezmoi apply --source="${{ github.workspace }}" --force
+
+      - name: Verify container behavior & shell syntax
+        run: |
+          test -f "$HOME/.zshrc"
+          test -f "$HOME/.zprofile"
+          test -f "$HOME/.bashrc"
+          test -f "$HOME/.bash_profile"
+          test -f "$HOME/.gitconfig"
+          test -f "$HOME/.config/mise/config.toml"
+          test -x "$HOME/.local/bin/install-packages"
+          test ! -f "$HOME/README.md"
+          test ! -d "$HOME/.github"
+
+          # Verify sudo was not required or invoked by package scripts
+          ! command -v sudo >/dev/null 2>&1
+
+          bash -n "$HOME/.bash_profile"
+          bash -n "$HOME/.bashrc"
+          bash -n "$HOME/.local/bin/install-packages"
+          zsh -n "$HOME/.zprofile"
+          zsh -n "$HOME/.zshrc"
+
