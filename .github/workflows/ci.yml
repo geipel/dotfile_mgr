@@ -5,6 +5,10 @@ on:
     branches: [main, master]
   pull_request:
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   lint-shell:
     name: Lint (ShellCheck & actionlint)
@@ -22,7 +26,6 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
           sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
-          #bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest "$HOME/.local/bin"
           gh release download -R rhysd/actionlint --pattern 'actionlint_*_linux_amd64.tar.gz' --output - \
             | tar -xz -C "$HOME/.local/bin" actionlint
 
@@ -150,7 +153,7 @@ jobs:
           test ! -d "$HOME/.github"
 
           # Verify sudo was not required or invoked by package scripts
-          ! command -v sudo >/dev/null 2>&1
+          if command -v sudo >/dev/null 2>&1; then echo "Unexpected sudo found" >&2; exit 1; fi
 
           bash -n "$HOME/.bash_profile"
           bash -n "$HOME/.bashrc"
