@@ -32,6 +32,15 @@ jobs:
       - name: Lint GitHub Actions workflows with actionlint
         run: actionlint -color
 
+      - name: Validate TOML configuration files
+        run: |
+          python3 -c '
+          import tomllib
+          for path in ("dot_config/starship.toml", "dot_config/mise/config.toml", ".chezmoidata.toml"):
+              with open(path, "rb") as f:
+                  tomllib.load(f)
+          '
+
       - name: Lint rendered Bash dotfiles and scripts
         run: |
           chezmoi init --source=. --promptDefaults
@@ -66,6 +75,20 @@ jobs:
               | shellcheck --shell=bash -
           done
 
+          # Validate rendered gitconfig, without delta in PATH
+          chezmoi execute-template --source=. < "./dot_gitconfig.tmpl" > /tmp/rendered.gitconfig
+          git config --list --file /tmp/rendered.gitconfig >/dev/null
+          rm -f /tmp/rendered.gitconfig
+
+          # Validate rendered gitconfig, with mocked delta stub in PATH
+          mkdir -p /tmp/mock-bin
+          printf '#!/bin/sh\nexit 0\n' > /tmp/mock-bin/delta
+          chmod +x /tmp/mock-bin/delta
+          PATH="/tmp/mock-bin:$PATH" chezmoi execute-template --source=. < "./dot_gitconfig.tmpl" > /tmp/gitconfig.delta
+          git config --list --file /tmp/gitconfig.delta >/dev/null
+          git config --file /tmp/gitconfig.delta --get core.pager | grep -qx 'delta'
+          rm -rf /tmp/mock-bin /tmp/gitconfig.nodelta /tmp/gitconfig.delta
+
   test-host:
     name: chezmoi apply (${{ matrix.os }})
     needs: lint-shell
@@ -99,6 +122,7 @@ jobs:
           test -f "$HOME/.bash_profile"
           test -f "$HOME/.gitconfig"
           test -f "$HOME/.config/mise/config.toml"
+          test -f "$HOME/.config/starship.toml"
           test -x "$HOME/.local/bin/install-packages"
           test ! -f "$HOME/README.md"
           test ! -d "$HOME/.github"
@@ -109,6 +133,13 @@ jobs:
           if command -v zsh >/dev/null 2>&1; then
             zsh -n "$HOME/.zprofile"
             zsh -n "$HOME/.zshrc"
+          fi
+
+          git config --list --file "$HOME/.gitconfig" >/dev/null
+          git config --file "$HOME/.gitconfig" --get merge.conflictstyle | grep -qx 'zdiff3'
+          bash -lic 'exit 0'
+          if command -v zsh >/dev/null 2>&1; then
+            zsh -lic 'exit 0'
           fi
 
   test-container:
@@ -148,6 +179,7 @@ jobs:
           test -f "$HOME/.bash_profile"
           test -f "$HOME/.gitconfig"
           test -f "$HOME/.config/mise/config.toml"
+          test -f "$HOME/.config/starship.toml"
           test -x "$HOME/.local/bin/install-packages"
           test ! -f "$HOME/README.md"
           test ! -d "$HOME/.github"
@@ -160,4 +192,11 @@ jobs:
           bash -n "$HOME/.local/bin/install-packages"
           zsh -n "$HOME/.zprofile"
           zsh -n "$HOME/.zshrc"
+
+          git config --list --file "$HOME/.gitconfig" >/dev/null
+          git config --file "$HOME/.gitconfig" --get merge.conflictstyle | grep -qx 'zdiff3'
+          bash -lic 'exit 0'
+          if command -v zsh >/dev/null 2>&1; then
+            zsh -lic 'exit 0'
+          fi
 
