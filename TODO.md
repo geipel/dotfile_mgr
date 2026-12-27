@@ -37,7 +37,7 @@ Open a brand-new login shell (`exec zsh -l` or `exec bash -l`) and verify every 
 * [ ] **XDG Base Directories:**
   * Run `env | grep ^XDG_` and confirm `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and `XDG_BIN_HOME` are all exported.
 * [ ] **`PATH` Ordering:**
-  * Run `echo "\$PATH" | tr ':' '\n' | head -n 5` and confirm `~/.local/bin` appears first, followed by Homebrew (`/opt/homebrew/bin`) or MacPorts (`/opt/local/bin`) ahead of `/usr/bin`.
+  * Run `echo "$PATH" | tr ':' '\n' | head -n 5` and confirm `~/.local/bin` appears first, followed by Homebrew (`/opt/homebrew/bin`) or MacPorts (`/opt/local/bin`) ahead of `/usr/bin`.
 * [ ] **`mise` Shims & Interactive Activation:**
   * Run `which python uv node mise` in an interactive shell and confirm they resolve to `mise`-managed paths.
   * Run `zsh -c 'which python'` (and `bash -c 'which python'`) to confirm non-interactive subshells resolve via `mise` shims.
@@ -49,7 +49,8 @@ Open a brand-new login shell (`exec zsh -l` or `exec bash -l`) and verify every 
   * **Bash (without Starship, e.g., default macOS):** Confirm the fallback prompt (`\w \$ `) renders cleanly with no errors.
   * **Bash (with Starship installed, e.g., Linux):** Confirm **Starship** initializes automatically and picks up `~/.config/starship.toml`.
 * [ ] **XDG History Location:**
-  * Run `echo "\(HISTFILE"` and verify it points to `~/.local/state/zsh/history` (Zsh) or `~/.local/state/bash/history` (Bash). * [ ] **Excluded Repo Files:** * Confirm `~/README.md`, `~/TODO.md`, and `~/.github` do **not** exist in `\)HOME`.
+  * Run `echo "$HISTFILE"` and verify it points to `~/.local/state/zsh/history` (Zsh) or `~/.local/state/bash/history` (Bash).
+* [ ] **Excluded Repo Files:** * Confirm `~/README.md`, `~/TODO.md`, and `~/.github` do **not** exist in `$HOME`.
 
 ---
 
