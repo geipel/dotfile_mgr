@@ -17,10 +17,13 @@ jobs:
       - name: Install chezmoi, ShellCheck, and actionlint
         run: |
           mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends shellcheck
-          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest "$HOME/.local/bin"
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
+          #bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest "$HOME/.local/bin"
+          GH_TOKEN="${{ github.token }}" gh release download -R rhysd/actionlint \
+            --pattern 'actionlint_*_linux_amd64.tar.gz' --output - \
+            | tar -xz -C "$HOME/.local/bin" actionlint
 
       - name: Lint GitHub Actions workflows with actionlint
         env:
