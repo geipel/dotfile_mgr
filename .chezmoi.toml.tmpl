@@ -1,9 +1,10 @@
-{{- $isContainer := or (stat "/.dockerenv") (stat "/run/.containerenv") (ne (env "REMOTE_CONTAINERS") "") (ne (env "CODESPACES") "") -}}
+{{- $isContainer := or (not (empty (stat "/.dockerenv"))) (not (empty (stat "/run/.containerenv"))) (ne (env "REMOTE_CONTAINERS") "") (ne (env "CODESPACES") "") -}}
 {{- $installPackages := false -}}
 {{- if not $isContainer -}}
-  {{- $installPackages = promptBoolOnce . "installPackages" "Install OS packages (Homebrew/MacPorts/APT)" false -}}
+{{- $installPackages = promptBoolOnce . "installPackages" "Install OS packages (Homebrew/MacPorts/APT)" false -}}
 {{- end -}}
 
 [data]
-  isContainer = {{ $isContainer }}
-  installPackages = {{ $installPackages }}
+isContainer = {{ $isContainer }}
+installPackages = {{ $installPackages }}
+
