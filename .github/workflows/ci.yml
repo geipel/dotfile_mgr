@@ -37,30 +37,30 @@ jobs:
           chezmoi init --source=. --promptDefaults
 
           # Lint rendered Bash profile & rc files
-          chezmoi execute-template < "./dot_bash_profile.tmpl" \
+          chezmoi execute-template --source=. < "./dot_bash_profile.tmpl" \
             | shellcheck --shell=bash --exclude=SC1091 -
-          chezmoi execute-template < "./dot_bashrc.tmpl" \
+          chezmoi execute-template --source=. < "./dot_bashrc.tmpl" \
             | shellcheck --shell=bash --exclude=SC1090,SC1091 -
 
           # Lint mise install script
-          chezmoi execute-template < "./.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
+          chezmoi execute-template --source=. < "./.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
             | shellcheck --shell=bash -
 
           # Lint gated package install script & on-demand helper across all 3 target OS/arch branches
           for script in \
             ".chezmoiscripts/run_onchange_before_install-packages.sh.tmpl" \
             "dot_local/bin/executable_install-packages.tmpl"; do
-            chezmoi execute-template \
+            chezmoi execute-template --source=. \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
               < "./${script}" \
               | shellcheck --shell=bash -
 
-            chezmoi execute-template \
+            chezmoi execute-template --source=. \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
               < "./${script}" \
               | shellcheck --shell=bash -
 
-            chezmoi execute-template \
+            chezmoi execute-template --source=. \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}' \
               < "./${script}" \
               | shellcheck --shell=bash -
