@@ -56,7 +56,7 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 * **Zsh (Default on macOS):** Uses [**Pure**](https://github.com) (installed via `mise`), with a clean built-in fallback prompt (`%~ %# `) when Pure is not yet installed.
 * **Bash (Default on most Linux distributions; secondary on macOS):**
   * Pure is a Zsh-only prompt and does not support Bash.
-  * `dot_bashrc.tmpl` uses [**Starship**](https://starship.rs) (`eval "\$(starship init bash)"`) **if `starship` is already installed**, styled via `~/.config/starship.toml` (`dot_config/starship.toml`) to match Pure's minimal two-line aesthetic.
+  * `dot_bashrc.tmpl` uses [**Starship**](https://starship.rs) (`eval "$(starship init bash)"`) **if `starship` is already installed**, styled via `~/.config/starship.toml` (`dot_config/starship.toml`) to match Pure's minimal two-line aesthetic.
   * **On macOS**, since Zsh is the default shell, Starship is not installed automatically; if you launch Bash on macOS without Starship installed, `~/.bashrc` falls back cleanly to a minimal colored prompt (`\[\e[34m\]\w\[\e[0m\] \$ `).
   * **On Linux**, where Bash is typically the default interactive shell, you can optionally install `starship` (for example via APT/package manager, `mise`, or the official Starship installer) to enable the Starship prompt automatically.
 

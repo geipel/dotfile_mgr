@@ -18,11 +18,14 @@ if command -v mise >/dev/null 2>&1; then
 fi
 
 # --- Prompt: Pure ---
-fpath+=(
-  ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/site-functions}
-  /opt/local/share/zsh/site-functions
+for dir in \
+  "${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/site-functions}" \
+  "/opt/local/share/zsh/site-functions" \
   "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/github-sindresorhus-pure/latest"
-)
+do
+  [[ -n "$dir" && -d "$dir" ]] && fpath+=("$dir")
+done; unset dir
+
 autoload -Uz promptinit
 promptinit
 if (( ${prompt_themes[(Ie)pure]} )); then
