@@ -19,7 +19,7 @@ jobs:
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck
-          bash <(curl -fsSL https://githubusercontent.com)
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest "$HOME/.local/bin"
           mv ./actionlint "$HOME/.local/bin/actionlint"
 
       - name: Lint GitHub Actions workflows with actionlint
