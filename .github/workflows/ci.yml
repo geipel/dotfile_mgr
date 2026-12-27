@@ -26,13 +26,9 @@ jobs:
             | tar -xz -C "$HOME/.local/bin" actionlint
 
       - name: Lint GitHub Actions workflows with actionlint
-        env:
-          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
         run: actionlint -color
 
       - name: Lint rendered Bash dotfiles and scripts
-        env:
-          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
         run: |
           chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
 
@@ -80,11 +76,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install chezmoi
-        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
 
       - name: Initialize and apply dotfiles (installPackages=false)
-        env:
-          PATH: ${{ runner.home }}/.local/bin:${{ env.PATH }}
         run: |
           chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
           chezmoi data | grep -q '"installPackages": false'
@@ -127,7 +124,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install chezmoi
-        run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
 
       - name: Initialize and apply dotfiles (including scripts)
         env:
