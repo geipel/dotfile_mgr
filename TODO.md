@@ -1,0 +1,61 @@
+# TODO: Live-Machine Verification Checklist
+
+Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or virtual **macOS** and **Ubuntu** machine (including `installPackages = true`, runtime installations, and interactive login shell behavior, which are skipped in headless CI).
+
+---
+
+## 1. Prepare an Isolated Test Environment
+
+* [ ] **macOS (Apple Silicon and/or Intel):**
+  * Create a temporary Admin user in **System Settings → Users & Groups** (or launch a clean macOS VM via UTM/Tart/Parallels) so Homebrew/MacPorts and `$HOME` changes remain isolated.
+* [ ] **Ubuntu (24.04 LTS):**
+  * Launch a clean Ubuntu VM with `sudo` access (for example: `multipass launch 24.04 --name dotfiles-test && multipass shell dotfiles-test`).
+  * *(Note: Do not use a root-only Docker container for this test, as containers trigger `isContainer = true` and skip `sudo` package installation.)*
+
+---
+
+## 2. Run a Clean Bootstrap (`installPackages = true`)
+
+* [ ] Run the bootstrap command:
+  ```bash
+  sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply geipel/dotfile_mgr
+  ```
+* [ ] When prompted `Install OS packages (Homebrew/MacPorts/APT)?`, answer **`y`** (`true`).
+* [ ] Confirm `chezmoi data` reflects `"installPackages": true` and `"isContainer": false`.
+* [ ] Verify `run_onchange_before_install-packages.sh` completes cleanly without `sudo` or TTY errors:
+  * [ ] **macOS (`arm64`):** Installs Homebrew (if absent) and runs `brew bundle` + `brew upgrade`.
+  * [ ] **macOS (`amd64` / other):** Runs `sudo port selfupdate`, installs MacPorts packages, and selects Python.
+  * [ ] **Ubuntu:** Runs `sudo apt-get update` and installs all APT packages from `.chezmoidata.toml`.
+* [ ] Verify `run_onchange_after_mise-install.sh` installs all tools listed in `~/.config/mise/config.toml` (`python`, `uv`, `node`, `actionlint`, `pure`).
+
+---
+
+## 3. Verify Login & Interactive Shell Behavior
+
+Open a brand-new login shell (`exec zsh -l` or `exec bash -l`) and verify every item below:
+
+* [ ] **XDG Base Directories:**
+  * Run `env | grep ^XDG_` and confirm `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and `XDG_BIN_HOME` are all exported.
+* [ ] **`PATH` Ordering:**
+  * Run `echo "\$PATH" | tr ':' '\n' | head -n 5` and confirm `~/.local/bin` appears first, followed by Homebrew (`/opt/homebrew/bin`) or MacPorts (`/opt/local/bin`) ahead of `/usr/bin`.
+* [ ] **`mise` Shims & Interactive Activation:**
+  * Run `which python uv node mise` in an interactive shell and confirm they resolve to `mise`-managed paths.
+  * Run `zsh -c 'which python'` (and `bash -c 'which python'`) to confirm non-interactive subshells resolve via `mise` shims.
+* [ ] **Modern CLI Tools & Aliases:**
+  * Confirm `rg`, `fzf`, `zoxide`, `eza`, and `bat` (or `batcat` on Ubuntu) are on `PATH`.
+  * Run `type ls ll tree cat grep` and confirm aliases point to `eza`, `bat`/`batcat --paging=never`, and `rg`.
+* [ ] **Prompt Rendering:**
+  * **Zsh:** Confirm the two-line **Pure** prompt renders properly (directory, Git branch/status, command duration, `❯`).
+  * **Bash (without Starship, e.g., default macOS):** Confirm the fallback prompt (`\w \$ `) renders cleanly with no errors.
+  * **Bash (with Starship installed, e.g., Linux):** Confirm **Starship** initializes automatically and picks up `~/.config/starship.toml`.
+* [ ] **XDG History Location:**
+  * Run `echo "\(HISTFILE"` and verify it points to `~/.local/state/zsh/history` (Zsh) or `~/.local/state/bash/history` (Bash). * [ ] **Excluded Repo Files:** * Confirm `~/README.md`, `~/TODO.md`, and `~/.github` do **not** exist in `\)HOME`.
+
+---
+
+## 4. Verify Idempotency & On-Demand Helper
+
+* [ ] Run `chezmoi apply` a second time and verify it finishes immediately **without** re-running `run_onchange_before_install-packages.sh` or `run_onchange_after_mise-install.sh`.
+* [ ] Run `~/.local/bin/install-packages` manually and verify it executes the OS package sync cleanly on demand.
+* [ ] Clean up the temporary macOS user account or delete the test VM (`multipass delete dotfiles-test && multipass purge`).
+
