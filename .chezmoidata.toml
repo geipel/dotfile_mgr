@@ -27,7 +27,7 @@
     "mise",
     "pure",
     "python314",
-    "pytest314"
+    "pytest314",
     "uv",
     "claude-code",
     "docker",
