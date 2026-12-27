@@ -15,14 +15,15 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install chezmoi, ShellCheck, and actionlint
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
           sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
           #bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash) latest "$HOME/.local/bin"
-          GH_TOKEN="${{ github.token }}" gh release download -R rhysd/actionlint \
-            --pattern 'actionlint_*_linux_amd64.tar.gz' --output - \
+          gh release download -R rhysd/actionlint --pattern 'actionlint_*_linux_amd64.tar.gz' --output - \
             | tar -xz -C "$HOME/.local/bin" actionlint
 
       - name: Lint GitHub Actions workflows with actionlint
@@ -30,16 +31,16 @@ jobs:
 
       - name: Lint rendered Bash dotfiles and scripts
         run: |
-          chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
+          chezmoi init --source=. --promptBool installPackages=false
 
           # Lint rendered Bash profile & rc files
-          chezmoi execute-template < "${{ github.workspace }}/dot_bash_profile.tmpl" \
+          chezmoi execute-template < "./dot_bash_profile.tmpl" \
             | shellcheck --shell=bash --exclude=SC1091 -
-          chezmoi execute-template < "${{ github.workspace }}/dot_bashrc.tmpl" \
+          chezmoi execute-template < "./dot_bashrc.tmpl" \
             | shellcheck --shell=bash --exclude=SC1090,SC1091 -
 
           # Lint mise install script
-          chezmoi execute-template < "${{ github.workspace }}/.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
+          chezmoi execute-template < "./.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
             | shellcheck --shell=bash -
 
           # Lint gated package install script & on-demand helper across all 3 target OS/arch branches
@@ -48,17 +49,17 @@ jobs:
             "dot_local/bin/executable_install-packages.tmpl"; do
             chezmoi execute-template \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
-              < "${{ github.workspace }}/${script}" \
+              < "./${script}" \
               | shellcheck --shell=bash -
 
             chezmoi execute-template \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
-              < "${{ github.workspace }}/${script}" \
+              < "./${script}" \
               | shellcheck --shell=bash -
 
             chezmoi execute-template \
               --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}' \
-              < "${{ github.workspace }}/${script}" \
+              < "./${script}" \
               | shellcheck --shell=bash -
           done
 
@@ -83,9 +84,9 @@ jobs:
 
       - name: Initialize and apply dotfiles (installPackages=false)
         run: |
-          chezmoi init --source="${{ github.workspace }}" --promptBool installPackages=false
+          chezmoi init --source=. --promptBool installPackages=false
           chezmoi data | grep -q '"installPackages": false'
-          chezmoi apply --source="${{ github.workspace }}" --force
+          chezmoi apply --source=. --force
 
       - name: Verify deployed files, executable permissions & shell syntax
         run: |
@@ -130,13 +131,11 @@ jobs:
           sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
 
       - name: Initialize and apply dotfiles (including scripts)
-        env:
-          PATH: /root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         run: |
-          chezmoi init --source="${{ github.workspace }}"
+          chezmoi init --source=.
           chezmoi data | grep -q '"isContainer": true'
           chezmoi data | grep -q '"installPackages": false'
-          chezmoi apply --source="${{ github.workspace }}" --force
+          chezmoi apply --source=. --force
 
       - name: Verify container behavior & shell syntax
         run: |
