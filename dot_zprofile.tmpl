@@ -2,16 +2,6 @@
 # Loads only for interactive shells, after zshenv and before zshrc
 
 
-export HISTFILE=~/.zsh_history
-export HISTSIZE=100000
-export SAVEHIST=100000
-
-setopt EXTENDED_HISTORY      # Save timestamps and command duration
-setopt SHARE_HISTORY         # Append and import across open shells (avoid using with INC_APPEND_HISTORY)
-setopt HIST_IGNORE_DUPS      # Skip consecutive duplicate commands
-setopt HIST_IGNORE_SPACE     # Ignore commands starting with a space
-setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
-
 # --- Environment & PATH Setup ---
 {{- if eq .chezmoi.os "darwin" }}
   if [[ -x /opt/homebrew/bin/brew ]]; then
@@ -23,8 +13,15 @@ setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
   fi
 {{- end }}
 
-# make sure user bin folder is first in PATH
-[ -d "$HOME/.local/bin" ] && path=("${XDG_BIN_HOME:-$HOME/.local/bin}" $path)
+
+typeset -U path
+
+# global local commands (like MacPorts)
+[ -d /opt/local ] && path=(/opt/local/bin /opt/local/sbin $path)
+  
+# user local commands
+[ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
+
 
 # --- Expose mise tools (python, uv, node) to GUI apps & non-interactive scripts ---
 if command -v mise >/dev/null 2>&1; then

@@ -10,11 +10,3 @@ export XDG_CACHE_HOME="$HOME/.cache"
 
 export XDG_BIN_HOME="$HOME/.local/bin"
 
-typeset -U path
-
-# global local commands (like MacPorts)
-[ -d /opt/local ] && path=(/opt/local/bin /opt/local/sbin $path)
-
-# user local commands
-[ -d "$HOME/.local/bin" ] && path=("$HOME/.local/bin" $path)
-

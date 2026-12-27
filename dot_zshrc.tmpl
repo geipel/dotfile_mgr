@@ -1,6 +1,16 @@
 
 # Loads late, after zprofile and zshrc
 
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+export HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+export HISTSIZE=100000
+export SAVEHIST=100000
+
+setopt EXTENDED_HISTORY      # Save timestamps and command duration
+setopt SHARE_HISTORY         # Append and import across open shells (avoid using with INC_APPEND_HISTORY)
+setopt HIST_IGNORE_DUPS      # Skip consecutive duplicate commands
+setopt HIST_IGNORE_SPACE     # Ignore commands starting with a space
+setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
 
 # --- Activate full dynamic mise hooks (overrides shims in interactive shells) ---
 if command -v mise >/dev/null 2>&1; then
@@ -8,12 +18,13 @@ if command -v mise >/dev/null 2>&1; then
 fi
 
 # --- Prompt: Pure ---
-autoload -U promptinit; promptinit
 fpath+=(
   ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/site-functions}
   /opt/local/share/zsh/site-functions
   "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/github-sindresorhus-pure/latest"
 )
+autoload -Uz promptinit
+promptinit
 if (( ${prompt_themes[(Ie)pure]} )); then
   prompt pure
 else
