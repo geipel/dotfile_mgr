@@ -25,7 +25,7 @@ export XDG_BIN_HOME="$HOME/.local/bin"
 
 # --- Expose mise tools (python, uv, node) to GUI apps & non-interactive scripts ---
 if command -v mise >/dev/null 2>&1; then
-  eval "$(mise activate bash --shimsi)"
+  eval "$(mise activate bash --shims)"
 fi
 
 # --- Load interactive settings if this is an interactive login shell ---
