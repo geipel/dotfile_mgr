@@ -1,0 +1,113 @@
+# If not running interactively, don't do anything
+[[ $- != *i* ]] && return
+
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/bash"
+export HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
+export HISTSIZE=100000
+export HISTFILESIZE=100000
+export HISTCONTROL=ignoreboth:erasedups
+export HISTTIMEFORMAT="%F %T "
+shopt -s histappend
+shopt -s checkwinsize
+
+# --- Fallback XDG & PATH for non-login interactive shells (e.g., Linux/containers) ---
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+# --- Ensure PATH in non-login interactive shells (e.g., Linux/containers) ---
+{{- if eq .chezmoi.os "darwin" }}
+  {{- if eq .chezmoi.arch "arm64" }}
+[[ -z "$HOMEBREW_PREFIX" ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+  {{- else }}
+[[ ":$PATH:" != *":/opt/local/bin:"* ]] && export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
+  {{- end }}
+{{- end }}
+[[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"
+
+# --- Activate full dynamic mise hooks (overrides shims in interactive shells) ---
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate bash)"
+fi
+
+# --- Prompt: Optimized Pure-style Bash Prompt ---
+__pure_bash_prompt() {
+  local exit_code=$?
+  local c_blue='\[\e[34m\]'
+  local c_grey='\[\e[90m\]'
+  local c_cyan='\[\e[36m\]'
+  local c_magenta='\[\e[35m\]'
+  local c_red='\[\e[31m\]'
+  local c_reset='\[\e[0m\]'
+
+  local git_info=""
+  if command -v git >/dev/null 2>&1; then
+    local status_out
+    if status_out=$(git status --porcelain=v2 --branch -uno 2>/dev/null); then
+      local branch="" ahead=0 behind=0 dirty="" line
+      while IFS= read -r line; do
+        case "$line" in
+          "# branch.head "*)
+            branch="${line#\# branch.head }"
+            [[ "$branch" == "(detached)" ]] && branch=$(git rev-parse --short HEAD 2>/dev/null)
+            ;;
+          "# branch.ab "*)
+            local ab="${line#\# branch.ab }"
+            ahead="${ab%% *}"
+            ahead="${ahead#+}"
+            behind="${ab##* }"
+            behind="${behind#-}"
+            ;;
+          "1 "*|"2 "*|"u "*)
+            dirty="*"
+            ;;
+        esac
+      done <<< "$status_out"
+
+      if [[ -n "$branch" ]]; then
+        local arrows=""
+        (( ahead > 0 )) && arrows+="⇡"
+        (( behind > 0 )) && arrows+="⇣"
+        git_info=" ${c_grey}${branch}${dirty}${c_reset}"
+        [[ -n "$arrows" ]] && git_info+=" ${c_cyan}${arrows}${c_reset}"
+      fi
+    fi
+  fi
+
+  local symbol_color="$c_magenta"
+  (( exit_code != 0 )) && symbol_color="$c_red"
+
+  # shellcheck disable=SC2016
+  PS1="\n${c_blue}\w${c_reset}${git_info}\n${symbol_color}❯${c_reset} "
+}
+
+if [[ ";${PROMPT_COMMAND:-};" != *";__pure_bash_prompt;"* ]]; then
+  PROMPT_COMMAND="__pure_bash_prompt${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
+fi
+
+# --- Modern CLI Integrations ---
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init bash)"
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  eval "$(fzf --bash)" 2>/dev/null || true
+fi
+
+if command -v eza >/dev/null 2>&1; then
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -la --icons --group-directories-first --git'
+  alias tree='eza --tree --icons'
+fi
+
+if command -v bat >/dev/null 2>&1; then
+  alias cat='bat --paging=never'
+elif command -v batcat >/dev/null 2>&1; then
+  alias bat='batcat'
+  alias cat='batcat --paging=never'
+fi
+
+if command -v rg >/dev/null 2>&1; then
+  alias grep='rg'
+fi
