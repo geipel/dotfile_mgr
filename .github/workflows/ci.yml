@@ -34,7 +34,7 @@ jobs:
 
       - name: Lint rendered Bash dotfiles and scripts
         run: |
-          chezmoi init --source=. --promptBool installPackages=false
+          chezmoi init --source=. --promptDefaults
 
           # Lint rendered Bash profile & rc files
           chezmoi execute-template < "./dot_bash_profile.tmpl" \
@@ -87,7 +87,7 @@ jobs:
 
       - name: Initialize and apply dotfiles (installPackages=false)
         run: |
-          chezmoi init --source=. --promptBool installPackages=false
+          chezmoi init --source=. --promptDefaults
           chezmoi data | grep -q '"installPackages": false'
           chezmoi apply --source=. --force
 

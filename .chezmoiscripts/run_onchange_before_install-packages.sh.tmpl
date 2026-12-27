@@ -17,7 +17,7 @@ trap 'sudo -k' EXIT
   {{- if eq .chezmoi.arch "arm64" }}
 export PATH="/opt/homebrew/bin:$PATH"
 if ! command -v brew >/dev/null 2>&1; then
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://githubusercontent.com)"
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
@@ -38,6 +38,7 @@ brew upgrade
   {{- else }}
 export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
 sudo port selfupdate
+# shellcheck disable=SC2086
 sudo port install {{ .packages.darwin.other.ports | join " " }}
 sudo port select --set python python313 || true
 sudo port select --set python3 python313 || true
@@ -50,6 +51,7 @@ sudo -v
 trap 'sudo -k' EXIT
 
 sudo apt-get update
+# shellcheck disable=SC2086
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y {{ .packages.ubuntu.apts | join " " }}
 
 {{- else }}
