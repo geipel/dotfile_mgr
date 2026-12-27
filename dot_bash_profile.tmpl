@@ -20,7 +20,8 @@ export XDG_BIN_HOME="$HOME/.local/bin"
   {{- end }}
 {{- end }}
 
-export PATH="$XDG_BIN_HOME:$PATH"
+# Ensure that $XDG_BIN_HOME is prepended to $PATH, but only if needed.
+[[ ":$PATH:" != *":$XDG_BIN_HOME:"* ]] && export PATH="$XDG_BIN_HOME:$PATH"
 
 # --- Expose mise tools (python, uv, node) to GUI apps & non-interactive scripts ---
 if command -v mise >/dev/null 2>&1; then

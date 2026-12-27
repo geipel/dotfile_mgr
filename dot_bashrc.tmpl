@@ -82,7 +82,10 @@ __pure_bash_prompt() {
   PS1="\n${c_blue}\w${c_reset}${git_info}\n${symbol_color}❯${c_reset} "
 }
 
-if [[ ";${PROMPT_COMMAND:-};" != *";__pure_bash_prompt;"* ]]; then
+# If Starship is installed, use it to simulate Pure prompt.
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init bash)"
+elif [[ ";${PROMPT_COMMAND:-};" != *";__pure_bash_prompt;"* ]]; then
   PROMPT_COMMAND="__pure_bash_prompt${PROMPT_COMMAND:+;$PROMPT_COMMAND}"
 fi
 

@@ -4,6 +4,7 @@
     "mise",
     "pure",
     "python",
+    "pytest",
     "uv",
     "zoxide",
     "fzf",
@@ -24,7 +25,9 @@
 [packages.darwin.other]
   ports = [
     "mise",
-    "python313",
+    "pure",
+    "python314",
+    "pytest314"
     "uv",
     "claude-code",
     "docker",
@@ -46,6 +49,7 @@
     "python3",
     "python3-pip",
     "python3-venv",
+    "python3-pytest"
     "uv",
     "docker.io",
     "zoxide",
@@ -54,5 +58,6 @@
     "bat",
     "eza",
     "git-delta",
+    "starship",
   ]
 
