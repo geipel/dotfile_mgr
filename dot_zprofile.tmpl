@@ -23,7 +23,8 @@ setopt HIST_REDUCE_BLANKS    # Strip extra blank spaces
   fi
 {{- end }}
 
-export PATH="${XDG_BIN_HOME:-$HOME/.local/bin}:$PATH"
+# make sure user bin folder is first in PATH
+[ -d "$HOME/.local/bin" ] && path=("${XDG_BIN_HOME:-$HOME/.local/bin}" $path)
 
 # --- Expose mise tools (python, uv, node) to GUI apps & non-interactive scripts ---
 if command -v mise >/dev/null 2>&1; then

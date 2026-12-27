@@ -10,9 +10,9 @@ fi
 # --- Prompt: Pure ---
 autoload -U promptinit; promptinit
 fpath+=(
-  /opt/homebrew/share/zsh/site-functions
+  ${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/site-functions}
   /opt/local/share/zsh/site-functions
-  "$XDG_DATA_HOME/mise/installs/github-sindresorhus-pure/latest"
+  "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/github-sindresorhus-pure/latest"
 )
 if (( ${prompt_themes[(Ie)pure]} )); then
   prompt pure
