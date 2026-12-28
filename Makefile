@@ -32,6 +32,12 @@ lint: ## Validate TOML files, GitHub workflows, and rendered shell templates loc
 			chezmoi execute-template --source=. --override-data "$$d" < "$$f" | shellcheck -s bash -; \
 		done; \
 	done
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	PATH="/usr/bin:/bin" chezmoi execute-template --source=. < dot_gitconfig.tmpl > "$$tmp/no-delta.cfg"; \
+	git config --list --file "$$tmp/no-delta.cfg" >/dev/null; \
+	! git config --file "$$tmp/no-delta.cfg" --get core.pager >/dev/null; \
+	printf '#!/bin/sh\nexit 0\n' > "$$tmp/delta" && chmod +x "$$tmp/delta"; \
+	PATH="$$tmp:$$PATH" chezmoi execute-template --source=. < dot_gitconfig.tmpl > "$$tmp/delta.cfg" && git config --file "$$tmp/delta.cfg" --get core.pager | grep -qx 'delta'
 
 test: ## Run full Ubuntu host E2E test in Docker (installPackages=true, isContainer=false)
 	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP); su - tester -c "bash -lic \"which python uv node mise\" && zsh -lic \"which python uv node mise\""'

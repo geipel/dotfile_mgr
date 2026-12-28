@@ -46,6 +46,7 @@ make lint            # Run TOML, actionlint, and ShellCheck validation locally
 make test            # Run full Ubuntu host E2E test in Docker (installPackages=true)
 make test-container  # Run Ubuntu container-mode test in Docker (isContainer=true)
 make shell           # Spawn an interactive Bash login shell in the test container (or SHELL_BIN=zsh)
+```
 
 ---
 
@@ -111,4 +112,4 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── README.md                                      # Repository documentation
 ├── TESTING.md                                     # Continuous Integration and Testing Guide
 └── TODO.md                                        # Future Plans
-
+```
