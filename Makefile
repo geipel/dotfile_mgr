@@ -1,39 +1,46 @@
-default: help
+IMAGE ?= ubuntu:24.04
+SHELL_BIN ?= bash
+.DEFAULT_GOAL := help
+.PHONY: help lint test test-container shell check
 
-TGT = dotfile_mgr
-APP = $(TGT).py
-VENV = build/.venv
-VBIN = $(VENV)/bin
-PYTEST = $(VBIN)/pytest -o cache_dir=build/.pytest_cache
+define BASE_PKGS
+apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh sudo
+endef
 
-# Or: PYTHONPYCACHEPREFIX=build/__pycache__
-export PYTHONDONTWRITEBYTECODE = 1
+define HOST_SETUP
+set -euo pipefail; $(BASE_PKGS); \
+useradd -m -s /bin/bash tester && echo "tester ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers; \
+su - tester -c 'sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin" && "$$HOME/.local/bin/chezmoi" init --source=/repo --promptDefaults --override-data "{\"isContainer\":false,\"installPackages\":true}" && "$$HOME/.local/bin/chezmoi" apply --source=/repo --force'
+endef
 
-help:
-	@echo "Targets for $(TGT):"
-	@echo "clean -- remove files not needed"
-	@echo "pytest -- run all unit tests"
-	@echo "coverage -- pytest coverage"
-	@echo "$(TGT) -- run the manager"
+help: ## Show available Makefile targets and usage options
+	@echo "Usage: make [target] [IMAGE=ubuntu:24.04] [SHELL_BIN=bash|zsh]"
+	@echo ""
+	@echo "Targets:"
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
 
-# The app does not need a virtual environment.
-# But the unit tests take advantage of pytest.
-$(VENV):
-	python3 -m venv $(VENV) && $(VBIN)/pip3 install --upgrade pip pytest pytest-cov
+lint: ## Validate TOML files, GitHub workflows, and rendered shell templates locally
+	python3 -c 'import tomllib, glob; [tomllib.load(open(p, "rb")) for p in glob.glob("**/*.toml", recursive=True)]'
+	actionlint -color
+	chezmoi execute-template --source=. < dot_bash_profile.tmpl | shellcheck -s bash -e SC1091 -
+	chezmoi execute-template --source=. < dot_bashrc.tmpl | shellcheck -s bash -e SC1090,SC1091 -
+	chezmoi execute-template --source=. < .chezmoiscripts/run_onchange_after_mise-install.sh.tmpl | shellcheck -s bash -
+	for f in .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl dot_local/bin/executable_install-packages.tmpl; do \
+		for d in '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
+		         '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
+		         '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}'; do \
+			chezmoi execute-template --source=. --override-data "$$d" < "$$f" | shellcheck -s bash -; \
+		done; \
+	done
 
-pytest: $(VENV)
-	$(PYTEST) $(APP)
+test: ## Run full Ubuntu host E2E test in Docker (installPackages=true, isContainer=false)
+	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP); su - tester -c "bash -lic \"which python uv node mise\" && zsh -lic \"which python uv node mise\""'
 
-coverage: $(VENV)
-	$(PYTEST) --cov=. --cov-report=html --cov-report=term-missing $(APP)
-	$(VBIN)/python3 -m webbrowser "file://$(PWD)/htmlcov/index.html"
+test-container: ## Run Ubuntu container-mode test in Docker (isContainer=true, installPackages=false)
+	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc 'set -euo pipefail; $(BASE_PKGS); sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin"; "$$HOME/.local/bin/chezmoi" init --source=/repo --promptDefaults; "$$HOME/.local/bin/chezmoi" data | grep -q "\"isContainer\": true"; "$$HOME/.local/bin/chezmoi" apply --source=/repo --force; bash -lic "exit 0"; zsh -lic "exit 0"'
 
+shell: ## Spawn an interactive login shell inside the configured Ubuntu test container
+	docker run --rm -it -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP); exec su - tester -s /bin/$(SHELL_BIN) -l'
 
-clean:
-	rm -rf build .coverage* __pycache__ htmlcov
+check: lint test test-container ## Run all local lint, host E2E, and container tests
 
-$(TGT):
-	./$(APP)
-
-.PHONY: pytest coverage clean default $(TGT)
-.NOTPARALLEL: $(VENV) clean

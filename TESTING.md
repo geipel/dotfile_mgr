@@ -47,3 +47,25 @@ The workflow enforces a fail-fast, two-stage pipeline:
 | **`--promptDefaults` on hosts vs. bare `init` in containers** | On `test-host`, `--promptDefaults` accepts the default `false` value for `promptBoolOnce` non-interactively. On `test-container`, omitting `--promptDefaults` proves that `isContainer` detection bypasses the prompt altogether. |
 | **Login interactive smoke tests (`-lic 'exit 0'`)** | `bash -n` and `zsh -n` only check grammar. Running `bash -lic 'exit 0'` and `zsh -lic 'exit 0'` forces both shells to source their login profiles (`.bash_profile` / `.zprofile`) and interactive configs (`.bashrc` / `.zshrc`) end-to-end, verifying that `mise`, `starship`, `zoxide`, and `fzf` guards handle missing binaries gracefully. |
 
+---
+
+## Local Testing via `Makefile`
+
+The repository includes a [`Makefile`](Makefile) for running static linters and disposable Docker-based end-to-end tests locally before pushing changes. The local repository is mounted read-only (`/repo:ro`) so host files are never modified.
+
+### Available Targets
+
+| Target | Purpose & Behavior |
+| :--- | :--- |
+| **`make help`** *(default)* | Prints all available targets, descriptions, and configurable variables (`IMAGE` and `SHELL_BIN`). |
+| **`make lint`** | Runs local static analysis matching the `lint-shell` CI job: parses all `.toml` files with Python's `tomllib`, lints `.github/workflows/ci.yml` with `actionlint`, and renders `dot_bash_profile.tmpl`, `dot_bashrc.tmpl`, and `.chezmoiscripts/` across `darwin/arm64`, `darwin/amd64`, and `linux/amd64` (Ubuntu) for `ShellCheck`. *(Requires `python3`, `actionlint`, `chezmoi`, and `shellcheck` installed locally.)* |
+| **`make test`** | Spins up a disposable Ubuntu Docker container with a non-root `tester` user (`sudo` enabled) and overrides `isContainer=false` and `installPackages=true`. Executes the full host bootstrap (APT package installs, `mise` runtime installs, and `chezmoi apply`) and verifies `python`, `uv`, `node`, and `mise` resolve in both `bash -lic` and `zsh -lic`. |
+| **`make test-container`** | Spins up a minimal root Ubuntu container without overriding `isContainer`, verifying automatic container detection (`"isContainer": true`), dotfile deployment, and `bash -lic` / `zsh -lic` startup parity with the `test-container` CI job. |
+| **`make shell`** | Provisions the full Ubuntu host test environment (matching `make test`) and drops into an interactive login shell inside the container so you can visually inspect prompts (Pure / Starship), aliases, and `PATH` ordering. Defaults to `bash`; pass `SHELL_BIN=zsh` to launch Zsh. |
+| **`make check`** | Runs `lint`, `test`, and `test-container` sequentially as a pre-push verification gate. |
+
+### Configuration Variables
+
+* **`IMAGE`** *(default: `ubuntu:24.04`)*: Override the Docker base image (for example, `make test IMAGE=ubuntu:22.04`).
+* **`SHELL_BIN`** *(default: `bash`)*: Choose the interactive shell spawned by `make shell` (`make shell SHELL_BIN=zsh`).
+
