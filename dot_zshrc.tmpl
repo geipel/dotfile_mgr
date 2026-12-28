@@ -21,7 +21,7 @@ fi
 for dir in \
   "${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/site-functions}" \
   "/opt/local/share/zsh/site-functions" \
-  "${XDG_DATA_HOME:-$HOME/.local/share}/mise/installs/github-sindresorhus-pure/latest"
+  "${XDG_DATA_HOME:-$HOME/.local/share}/zsh/pure"
 do
   [[ -n "$dir" && -d "$dir" ]] && fpath+=("$dir")
 done; unset dir

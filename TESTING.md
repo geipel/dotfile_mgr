@@ -31,7 +31,7 @@ The workflow enforces a fail-fast, two-stage pipeline:
   * Launches actual login interactive shells (`bash -lic 'exit 0'` and `zsh -lic 'exit 0'`) to catch runtime startup errors (such as missing functions, broken `eval` hooks, or `PATH` issues) that static syntax checks (`-n`) cannot detect.
 
 ### 3. `test-container` — Minimal Ubuntu Container Parity
-* **Environment:** Runs directly inside an `ubuntu:24.04` container with only `curl`, `ca-certificates`, `git`, and `zsh` installed.
+* **Environment:** Runs directly inside an `ubuntu:26.04` container with only `curl`, `ca-certificates`, `git`, and `zsh` installed.
 * **Automatic Container Detection:** Runs `chezmoi init --source=.` **without** `--promptDefaults` to verify that `.chezmoi.toml.tmpl` automatically detects the container environment (`"isContainer": true`), sets `"installPackages": false` without hanging on an interactive prompt, and completes `chezmoi apply --source=. --force` cleanly.
 * **Privilege & Runtime Checks:** Confirms `sudo` is absent and never invoked by `chezmoi` scripts, then runs the same file existence, `.chezmoiignore`, `git config`, `bash -n`/`zsh -n`, and `bash -lic`/`zsh -lic` smoke checks as `test-host`.
 
@@ -68,6 +68,6 @@ The repository includes a [`Makefile`](Makefile) for running static linters and 
 
 ### Configuration Variables
 
-* **`IMAGE`** *(default: `ubuntu:24.04`)*: Override the Docker base image (for example, `make test IMAGE=ubuntu:22.04`).
+* **`IMAGE`** *(default: `ubuntu:26.04`)*: Override the Docker base image (for example, `make test IMAGE=ubuntu:25.10`).
 * **`SHELL_BIN`** *(default: `bash`)*: Choose the interactive shell spawned by `make shell` (`make shell SHELL_BIN=zsh`).
 
