@@ -1,4 +1,4 @@
-IMAGE ?= ubuntu:24.04
+IMAGE ?= ubuntu:26.04
 SHELL_BIN ?= bash
 .DEFAULT_GOAL := help
 .PHONY: help lint test test-container shell check
@@ -14,7 +14,7 @@ su - tester -c 'sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin" 
 endef
 
 help: ## Show available Makefile targets and usage options
-	@echo "Usage: make [target] [IMAGE=ubuntu:24.04] [SHELL_BIN=bash|zsh]"
+	@echo "Usage: make [target] [IMAGE=ubuntu:26.04] [SHELL_BIN=bash|zsh]"
 	@echo ""
 	@echo "Targets:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'

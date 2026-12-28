@@ -8,8 +8,8 @@ Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or
 
 * [ ] **macOS (Apple Silicon and/or Intel):**
   * Create a temporary Admin user in **System Settings → Users & Groups** (or launch a clean macOS VM via UTM/Tart/Parallels) so Homebrew/MacPorts and `$HOME` changes remain isolated.
-* [ ] **Ubuntu (24.04 LTS):**
-  * Launch a clean Ubuntu VM with `sudo` access (for example: `multipass launch 24.04 --name dotfiles-test && multipass shell dotfiles-test`).
+* [ ] **Ubuntu (26.04 LTS):**
+  * Launch a clean Ubuntu VM with `sudo` access (for example: `multipass launch 26.04 --name dotfiles-test && multipass shell dotfiles-test`).
   * *(Note: Do not use a root-only Docker container for this test, as containers trigger `isContainer = true` and skip `sudo` package installation.)*
 
 ---

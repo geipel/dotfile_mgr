@@ -29,8 +29,6 @@ Cross-platform dotfiles for developer environment, managed with [`chezmoi`](http
 ```bash
 sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply geipel/dotfile_mgr
 ```
-*(Or run `./setup-chezmoi.sh` if you have already cloned the repository.)*
-
 ### Container / Non-Interactive Setup
 ```bash
 chezmoi init --source=. --promptDefaults
@@ -78,8 +76,8 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 | Platform | Package Strategy | Behavior |
 | :--- | :--- | :--- |
 | **macOS (Apple Silicon / `arm64`)** | Homebrew (`brew bundle`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; bootstraps Homebrew if missing and installs CLI tools + GUI casks. |
-| **macOS (Intel / Other Architectures)** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; updates ports tree, installs CLI tools, and selects `python313`. |
-| **Ubuntu Linux (Host)** | APT (`apt-get`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; installs core shell, Python, Docker, and modern CLI utilities. |
+| **macOS (Intel / Other Architectures)** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; updates ports tree, installs CLI tools, and selects `python314`. |
+| **Ubuntu Linux (Host)** | APT (`apt-get`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; installs core shell, Python, Docker, modern CLI utilities, and `mise` (official installer). Requires 26.04 or newer. |
 | **Containers (Docker / Podman / Dev Containers)** | Skips OS package manager | Detected via `isContainer`; forces `installPackages = false`, applies dotfiles and `mise` tools only, and omits SSH private keys. |
 
 ## Repository Structure

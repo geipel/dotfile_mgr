@@ -3,7 +3,6 @@ README.md
 TESTING.md
 TODO.md
 .github/
-setup-chezmoi.sh
 
 {{ if ne .chezmoi.os "darwin" }}
 Library/
