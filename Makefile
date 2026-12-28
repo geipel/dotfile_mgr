@@ -7,11 +7,7 @@ define BASE_PKGS
 apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh sudo
 endef
 
-define HOST_SETUP
-set -euo pipefail; $(BASE_PKGS); \
-useradd -m -s /bin/bash tester && echo "tester ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers; \
-su - tester -c 'sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin" && "$$HOME/.local/bin/chezmoi" init --source=/repo --promptDefaults --override-data "{\"isContainer\":false,\"installPackages\":true}" && "$$HOME/.local/bin/chezmoi" apply --source=/repo --force'
-endef
+HOST_SETUP = bash /repo/.test/host-setup.sh
 
 help: ## Show available Makefile targets and usage options
 	@echo "Usage: make [target] [IMAGE=ubuntu:26.04] [SHELL_BIN=bash|zsh]"
@@ -40,13 +36,13 @@ lint: ## Validate TOML files, GitHub workflows, and rendered shell templates loc
 	PATH="$$tmp:$$PATH" chezmoi execute-template --source=. < dot_gitconfig.tmpl > "$$tmp/delta.cfg" && git config --file "$$tmp/delta.cfg" --get core.pager | grep -qx 'delta'
 
 test: ## Run full Ubuntu host E2E test in Docker (installPackages=true, isContainer=false)
-	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP); su - tester -c "bash -lic \"which python uv node mise\" && zsh -lic \"which python uv node mise\""'
+	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP) && su - tester -c "bash -lic \"which python uv node mise\" && zsh -lic \"which python uv node mise\""'
 
 test-container: ## Run Ubuntu container-mode test in Docker (isContainer=true, installPackages=false)
 	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc 'set -euo pipefail; $(BASE_PKGS); sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin"; "$$HOME/.local/bin/chezmoi" init --source=/repo --promptDefaults; "$$HOME/.local/bin/chezmoi" data | grep -q "\"isContainer\": true"; "$$HOME/.local/bin/chezmoi" apply --source=/repo --force; bash -lic "exit 0"; zsh -lic "exit 0"'
 
 shell: ## Spawn an interactive login shell inside the configured Ubuntu test container
-	docker run --rm -it -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP); exec su - tester -s /bin/$(SHELL_BIN) -l'
+	docker run --rm -it -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP) && exec su - tester -s /bin/$(SHELL_BIN) -l'
 
 check: lint test test-container ## Run all local lint, host E2E, and container tests
 
