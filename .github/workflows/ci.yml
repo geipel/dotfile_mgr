@@ -78,6 +78,7 @@ jobs:
           # Validate rendered gitconfig, without delta in PATH
           chezmoi execute-template --source=. < "./dot_gitconfig.tmpl" > /tmp/rendered.gitconfig
           git config --list --file /tmp/rendered.gitconfig >/dev/null
+          ! git config --file /tmp/rendered.gitconfig --get core.pager >/dev/null
           rm -f /tmp/rendered.gitconfig
 
           # Validate rendered gitconfig, with mocked delta stub in PATH

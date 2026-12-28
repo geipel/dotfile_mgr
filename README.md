@@ -99,5 +99,6 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 │       └── config.toml                            # Global runtimes & tools (python, uv, node, actionlint, pure)
 ├── LICENSE                                        # MIT open-source license
 ├── README.md                                      # Repository documentation
+├── TESTING.md                                     # Continuous Integration and Testing Guide
 └── TODO.md                                        # Future Plans
 
