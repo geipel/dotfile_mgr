@@ -44,6 +44,7 @@
 [packages.ubuntu]
   apts = [
     "curl",
+    "libatomic1",
     "git",
     "zsh",
     "python3",

@@ -14,7 +14,8 @@ Cross-platform dotfiles for developer environment, managed with [`chezmoi`](http
   * On non-container hosts, prompts once during `chezmoi init` (`Install OS packages (Homebrew/MacPorts/APT)?`, defaulting to `false`) and stores the answer as `installPackages` in `~/.config/chezmoi/chezmoi.toml`.
 * **Declarative Package & Runtime Lists:**
   * `.chezmoidata.toml` defines OS-specific packages for macOS `arm64` (Homebrew taps, brews, and casks), other macOS architectures (MacPorts), and Ubuntu (APT packages).
-  * `dot_config/mise/config.toml` defines cross-platform developer runtimes and CLI tools (`python`, `uv`, `node`, `actionlint`, and `pure`).
+  * `dot_config/mise/config.toml` defines cross-platform developer runtimes and CLI tools (`python`, `uv`, `node`, and `actionlint`).
+  * `.chezmoiexternal.toml` downloads the Pure prompt on Linux.
 * **Automated `run_onchange_` Scripts (`.chezmoiscripts/`):**
   * `run_onchange_before_install-packages.sh.tmpl`: Runs before dotfiles are applied whenever `.chezmoidata.toml` changes—**only if** `installPackages = true` and `isContainer = false`. Installs Homebrew (if missing) and syncs `brew bundle`, MacPorts, or APT packages.
   * `run_onchange_after_mise-install.sh.tmpl`: Runs after files are applied whenever `dot_config/mise/config.toml` changes, installing or updating `mise`-managed tools.
@@ -62,7 +63,7 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 
 ### Prompt Strategy (macOS Zsh vs. Linux/macOS Bash)
 
-* **Zsh (Default on macOS):** Uses [**Pure**](https://github.com) (installed via `mise`), with a clean built-in fallback prompt (`%~ %# `) when Pure is not yet installed.
+* **Zsh (Default on macOS):** Uses [**Pure**](https://github.com) (installed by Homebrew or MacPorts on macOS, and by `.chezmoiexternal.toml` on Linux), with a clean built-in fallback prompt (`%~ %# `) when Pure is not yet installed.
 * **Bash (Default on most Linux distributions; secondary on macOS):**
   * Pure is a Zsh-only prompt and does not support Bash.
   * `dot_bashrc.tmpl` uses [**Starship**](https://starship.rs) (`eval "$(starship init bash)"`) **if `starship` is already installed**, styled via `~/.config/starship.toml` (`dot_config/starship.toml`) to match Pure's minimal two-line aesthetic.
@@ -105,7 +106,7 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── dot_config/
 │   ├── starship.toml                              # Starship configured to simulate Pure prompt, for bash installs
 │   └── mise/
-│       └── config.toml                            # Global runtimes & tools (python, uv, node, actionlint, pure)
+│       └── config.toml                            # Global runtimes & tools (python, uv, node, actionlint)
 ├── LICENSE                                        # MIT open-source license
 ├── README.md                                      # Repository documentation
 ├── TESTING.md                                     # Continuous Integration and Testing Guide

@@ -26,7 +26,7 @@ Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or
   * [ ] **macOS (`arm64`):** Installs Homebrew (if absent) and runs `brew bundle` + `brew upgrade`.
   * [ ] **macOS (`amd64` / other):** Runs `sudo port selfupdate`, installs MacPorts packages, and selects Python.
   * [ ] **Ubuntu:** Runs `sudo apt-get update` and installs all APT packages from `.chezmoidata.toml`.
-* [ ] Verify `run_onchange_after_mise-install.sh` installs all tools listed in `~/.config/mise/config.toml` (`python`, `uv`, `node`, `actionlint`, `pure`).
+* [ ] Verify `run_onchange_after_mise-install.sh` installs all tools listed in `~/.config/mise/config.toml` (`python`, `uv`, `node`, `actionlint`).
 
 ---
 
