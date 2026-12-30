@@ -3,6 +3,7 @@ README.md
 TESTING.md
 TODO.md
 .github/
+Makefile
 
 {{ if ne .chezmoi.os "darwin" }}
 Library/
@@ -15,4 +16,3 @@ Library/
 
 # Temporary files: legacy
 dotfile_mgr.py
-Makefile
