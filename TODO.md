@@ -8,6 +8,13 @@ Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or
 
 * [ ] **macOS (Apple Silicon and/or Intel):**
   * Create a temporary Admin user in **System Settings → Users & Groups** (or launch a clean macOS VM via UTM/Tart/Parallels) so Homebrew/MacPorts and `$HOME` changes remain isolated.
+  * *Notes on testing with [Tart](https://github.com/openai/tart) (commands not yet tried):*
+    * macOS can't run as a real Docker container, so use a disposable VM on an Apple Silicon Mac.
+    * Install: `brew trust openai/tools && brew install openai/tools/tart`
+    * Create and start: `tart clone ghcr.io/cirruslabs/macos-tahoe-vanilla:latest dotfiles-test && tart run dotfiles-test` (login `admin` / `admin`; large download, roughly 25 GB).
+    * Use the `vanilla` image: `base` already has Homebrew, which would skip that bootstrap step.
+    * Covers only Apple Silicon/Homebrew, not Intel/MacPorts.
+    * Remove the VM afterwards with `tart delete dotfiles-test`.
 * [ ] **Ubuntu (26.04 LTS):**
   * Launch a clean Ubuntu VM with `sudo` access (for example: `multipass launch 26.04 --name dotfiles-test && multipass shell dotfiles-test`).
   * *(Note: Do not use a root-only Docker container for this test, as containers trigger `isContainer = true` and skip `sudo` package installation.)*
