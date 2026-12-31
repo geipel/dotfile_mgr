@@ -1,4 +1,7 @@
-[packages.darwin.arm64]
+# Where an existing Homebrew is looked for (Apple Silicon, then Intel)
+brewPaths = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+
+[packages.darwin.brew]
   taps = []
   brews = [
     "mise",
@@ -22,7 +25,7 @@
     "docker",
   ]
 
-[packages.darwin.other]
+[packages.darwin.port]
   ports = [
     "mise",
     "pure",

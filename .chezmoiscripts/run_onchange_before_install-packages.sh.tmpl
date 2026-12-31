@@ -5,8 +5,8 @@
 set -euo pipefail
 
 # Trigger re-run when package lists change:
-# darwin.arm64: {{ .packages.darwin.arm64 | toJson }}
-# darwin.other: {{ .packages.darwin.other | toJson }}
+# darwin.brew: {{ .packages.darwin.brew | toJson }}
+# darwin.port: {{ .packages.darwin.port | toJson }}
 # ubuntu:       {{ .packages.ubuntu | toJson }}
 
 {{- if $isDarwin }}
@@ -14,8 +14,8 @@ sudo -v
 ( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
 trap 'sudo -k' EXIT
 
-  {{- if eq .chezmoi.arch "arm64" }}
-export PATH="/opt/homebrew/bin:$PATH"
+  {{- if eq (includeTemplate "package-manager" .) "brew" }}
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 if ! command -v brew >/dev/null 2>&1; then
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -23,13 +23,13 @@ fi
 
 brew update
 brew bundle --file=/dev/stdin <<EOF_BREW
-{{- range .packages.darwin.arm64.taps }}
+{{- range .packages.darwin.brew.taps }}
 tap {{ . | quote }}
 {{- end }}
-{{- range .packages.darwin.arm64.brews }}
+{{- range .packages.darwin.brew.brews }}
 brew {{ . | quote }}
 {{- end }}
-{{- range .packages.darwin.arm64.casks }}
+{{- range .packages.darwin.brew.casks }}
 cask {{ . | quote }}
 {{- end }}
 EOF_BREW
@@ -39,7 +39,7 @@ brew upgrade
 export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
 sudo port selfupdate
 # shellcheck disable=SC2086
-sudo port install {{ .packages.darwin.other.ports | join " " }}
+sudo port install {{ .packages.darwin.port.ports | join " " }}
 sudo port select --set python python314
 sudo port select --set python3 python314
 sudo port upgrade outdated || true

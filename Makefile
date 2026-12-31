@@ -56,7 +56,7 @@ endif
 
 # --- lint --------------------------------------------------------------------
 
-lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_gitconfig_nodelta lint_gitconfig_delta lint_ruff lint_python ## All lint targets
+lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_package_manager lint_gitconfig_nodelta lint_gitconfig_delta lint_ruff lint_python ## All lint targets
 
 lint_workflows: ## actionlint
 	actionlint -color
@@ -71,12 +71,26 @@ lint_bash: ## ShellCheck the Bash dotfiles and mise script
 
 lint_install_scripts: ## ShellCheck install scripts for each OS/arch
 	@$(P) for f in .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl dot_local/bin/executable_install-packages.tmpl; do \
-	  for os in '"darwin","arch":"arm64"' '"darwin","arch":"amd64"' '"linux","arch":"amd64","osRelease":{"id":"ubuntu"}'; do \
-	    echo "$$f: $$os"; \
-	    $(CM) execute-template --override-data "{\"installPackages\":true,\"isContainer\":false,\"chezmoi\":{\"os\":$$os}}" < "$$f" \
+	  for case in 'brew darwin arm64' 'brew darwin amd64' 'port darwin amd64' 'apt linux amd64'; do \
+	    read -r pm os arch <<< "$$case"; \
+	    echo "$$f: $$case"; \
+	    $(CM) execute-template --override-data "{\"installPackages\":true,\"isContainer\":false,\"packageManager\":\"$$pm\",\"chezmoi\":{\"os\":\"$$os\",\"arch\":\"$$arch\",\"osRelease\":{\"id\":\"ubuntu\"}}}" < "$$f" \
 	      | shellcheck -s bash -; \
 	  done; \
 	done
+
+lint_package_manager: ## Homebrew if installed, else by CPU (brew on arm64, port on Intel)
+	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); touch "$$tmp/brew"; \
+	check() { \
+	  got=$$(PATH="$$tmp/empty" "$$cm" --source="$(CURDIR)" execute-template \
+	    --override-data "{\"brewPaths\":[\"$$3\"],\"chezmoi\":{\"os\":\"$$1\",\"arch\":\"$$2\"}}" \
+	    '{{ includeTemplate "package-manager" . }}'); \
+	  echo "$$1 $$2, brew at $$3: $$got"; [ "$$got" = "$$4" ] || { echo "expected $$4" >&2; exit 1; }; \
+	}; \
+	check darwin amd64 "$$tmp/brew" brew; \
+	check darwin amd64 "$$tmp/none" port; \
+	check darwin arm64 "$$tmp/none" brew; \
+	check linux amd64 "$$tmp/brew" apt
 
 lint_gitconfig_nodelta: ## gitconfig renders without delta
 	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); \
