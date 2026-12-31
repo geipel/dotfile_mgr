@@ -5,199 +5,48 @@ on:
     branches: [main, master]
   pull_request:
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  lint-shell:
-    name: Lint (ShellCheck & actionlint)
+  lint:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install chezmoi, ShellCheck, and actionlint
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
-          gh release download -R rhysd/actionlint --pattern 'actionlint_*_linux_amd64.tar.gz' --output - \
-            | tar -xz -C "$HOME/.local/bin" actionlint
-
-      - name: Lint GitHub Actions workflows with actionlint
-        run: actionlint -color
-
-      - name: Validate TOML configuration files
-        run: |
-          python3 -c '
-          import tomllib
-          for path in ("dot_config/starship.toml", "dot_config/mise/config.toml", ".chezmoidata.toml"):
-              with open(path, "rb") as f:
-                  tomllib.load(f)
-          '
-
-      - name: Lint rendered Bash dotfiles and scripts
-        run: |
-          chezmoi init --source=. --promptDefaults
-
-          # Lint rendered Bash profile & rc files
-          chezmoi execute-template --source=. < "./dot_bash_profile.tmpl" \
-            | shellcheck --shell=bash --exclude=SC1091 -
-          chezmoi execute-template --source=. < "./dot_bashrc.tmpl" \
-            | shellcheck --shell=bash --exclude=SC1090,SC1091 -
-
-          # Lint mise install script
-          chezmoi execute-template --source=. < "./.chezmoiscripts/run_onchange_after_mise-install.sh.tmpl" \
-            | shellcheck --shell=bash -
-
-          # Lint gated package install script & on-demand helper across all 3 target OS/arch branches
-          for script in \
-            ".chezmoiscripts/run_onchange_before_install-packages.sh.tmpl" \
-            "dot_local/bin/executable_install-packages.tmpl"; do
-            chezmoi execute-template --source=. \
-              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
-              < "./${script}" \
-              | shellcheck --shell=bash -
-
-            chezmoi execute-template --source=. \
-              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
-              < "./${script}" \
-              | shellcheck --shell=bash -
-
-            chezmoi execute-template --source=. \
-              --override-data '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}' \
-              < "./${script}" \
-              | shellcheck --shell=bash -
-          done
-
-          # Validate rendered gitconfig, without delta in PATH
-          chezmoi execute-template --source=. < "./dot_gitconfig.tmpl" > /tmp/rendered.gitconfig
-          git config --list --file /tmp/rendered.gitconfig >/dev/null
-          git config --file /tmp/rendered.gitconfig --get core.pager >/dev/null && exit 1
-          rm -f /tmp/rendered.gitconfig
-
-          # Validate rendered gitconfig, with mocked delta stub in PATH
-          mkdir -p /tmp/mock-bin
-          printf '#!/bin/sh\nexit 0\n' > /tmp/mock-bin/delta
-          chmod +x /tmp/mock-bin/delta
-          PATH="/tmp/mock-bin:$PATH" chezmoi execute-template --source=. < "./dot_gitconfig.tmpl" > /tmp/gitconfig.delta
-          git config --list --file /tmp/gitconfig.delta >/dev/null
-          git config --file /tmp/gitconfig.delta --get core.pager | grep -qx 'delta'
-          rm -rf /tmp/mock-bin /tmp/gitconfig.nodelta /tmp/gitconfig.delta
+      - uses: actions/checkout@v7
+      - run: make setup_lint
+      - run: make lint_workflows
+      - run: make lint_toml
+      - run: make lint_bash
+      - run: make lint_install_scripts
+      - run: make lint_gitconfig_nodelta
+      - run: make lint_gitconfig_delta
+      - run: make lint_python
 
   test-host:
-    name: chezmoi apply (${{ matrix.os }})
-    needs: lint-shell
+    needs: lint
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install chezmoi
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
-
-      - name: Initialize and apply dotfiles (installPackages=false)
-        run: |
-          chezmoi init --source=. --promptDefaults
-          chezmoi data | grep -q '"installPackages": false'
-          chezmoi apply --source=. --force
-
-      - name: Verify deployed files, executable permissions & shell syntax
-        run: |
-          test -f "$HOME/.zshrc"
-          test -f "$HOME/.zprofile"
-          test -f "$HOME/.bashrc"
-          test -f "$HOME/.bash_profile"
-          test -f "$HOME/.gitconfig"
-          test -f "$HOME/.config/mise/config.toml"
-          test -f "$HOME/.config/starship.toml"
-          test -x "$HOME/.local/bin/install-packages"
-          test ! -f "$HOME/README.md"
-          test ! -d "$HOME/.github"
-
-          bash -n "$HOME/.bash_profile"
-          bash -n "$HOME/.bashrc"
-          bash -n "$HOME/.local/bin/install-packages"
-          if command -v zsh >/dev/null 2>&1; then
-            zsh -n "$HOME/.zprofile"
-            zsh -n "$HOME/.zshrc"
-          fi
-
-          git config --list --file "$HOME/.gitconfig" >/dev/null
-          git config --file "$HOME/.gitconfig" --get merge.conflictstyle | grep -qx 'zdiff3'
-          bash -lic 'exit 0'
-          if command -v zsh >/dev/null 2>&1; then
-            zsh -lic 'exit 0'
-          fi
+      - uses: actions/checkout@v7
+      - run: make setup_apply
+      - run: make apply_basic
+      - run: make verify_files
+      - run: make verify_syntax
+      - run: make verify_gitconfig
+      - run: make verify_login
 
   test-container:
-    name: chezmoi apply (Ubuntu Docker container)
-    needs: lint-shell
+    needs: lint
     runs-on: ubuntu-latest
     container:
       image: ubuntu:26.04
-
     steps:
-      - name: Install minimal container prerequisites
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh
-
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install chezmoi
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
-
-      - name: Initialize and apply dotfiles (including scripts)
-        run: |
-          chezmoi init --source=.
-          chezmoi data | grep -q '"isContainer": true'
-          chezmoi data | grep -q '"installPackages": false'
-          chezmoi apply --source=. --force
-
-      - name: Verify container behavior & shell syntax
-        run: |
-          test -f "$HOME/.zshrc"
-          test -f "$HOME/.zprofile"
-          test -f "$HOME/.bashrc"
-          test -f "$HOME/.bash_profile"
-          test -f "$HOME/.gitconfig"
-          test -f "$HOME/.config/mise/config.toml"
-          test -f "$HOME/.config/starship.toml"
-          test -x "$HOME/.local/bin/install-packages"
-          test ! -f "$HOME/README.md"
-          test ! -d "$HOME/.github"
-
-          # Verify sudo was not required or invoked by package scripts
-          if command -v sudo >/dev/null 2>&1; then echo "Unexpected sudo found" >&2; exit 1; fi
-
-          bash -n "$HOME/.bash_profile"
-          bash -n "$HOME/.bashrc"
-          bash -n "$HOME/.local/bin/install-packages"
-          zsh -n "$HOME/.zprofile"
-          zsh -n "$HOME/.zshrc"
-
-          git config --list --file "$HOME/.gitconfig" >/dev/null
-          git config --file "$HOME/.gitconfig" --get merge.conflictstyle | grep -qx 'zdiff3'
-          bash -lic 'exit 0'
-          if command -v zsh >/dev/null 2>&1; then
-            zsh -lic 'exit 0'
-          fi
-
+      - run: apt-get update && apt-get install -y --no-install-recommends make git ca-certificates
+      - uses: actions/checkout@v7
+      - run: make setup_apply
+      - run: make apply_container
+      - run: make verify_files
+      - run: make verify_syntax
+      - run: make verify_gitconfig
+      - run: make verify_login
+      - run: make verify_no_sudo

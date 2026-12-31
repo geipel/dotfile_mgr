@@ -5,68 +5,131 @@
 # MIT License: https://github.com/geipel/dotfile_mgr/blob/main/LICENSE
 # =============================================================================
 
-"""
-A simple command line interface for managing dotfiles.
+"""Run this repo's Makefile targets inside a disposable Docker or Tart environment.
 
-This app should rely only on built-in Python libraries,
-so it can be used as a standalone script.
-
-(However, unit tests are currently still inline; pytest is needed to run them.)
+The working tree is shared read-only, so uncommitted changes are tested.
+Standard library only; must run on the Python 3.9 shipped with macOS.
 """
 
-import cmd
-from pathlib import Path
+from __future__ import annotations
+
+import argparse
+import platform
+import shutil
+import subprocess
 import sys
+import time
+import uuid
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent
+DOCKER_IMAGE = "ubuntu:26.04"
+TART_IMAGE = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
+TART_REPO = "/Volumes/My Shared Files/repo"
 
 
-class DotMgr(cmd.Cmd):
-    """ Simple command line interface for managing dotfiles. """
-    prompt = '>> '
-    intro = "Welcome to Dotfile Manager. Type help or ? to list"
-    dst_dir = Path.home()
-    bld_dir = Path(__file__).resolve().parent / "build"
-    src_dir = Path(__file__).resolve().parent / "dotfiles"
-
-    def do_exit(self, line: str):
-        """ Exit the program. """
-        print(f"Exiting... {line}")
-        return True
-
-    def do_greet(self, line: str):
-        """ Greet the user. """
-        print(f"Hello, {line.strip() or 'world'}!")
+class MgrError(Exception):
+    """An error to show to the user without a traceback."""
 
 
-if __name__ == '__main__':
-    DotMgr().cmdloop()
-    sys.exit(0)
-
-# For simplicity: unit tests follow, for now.
-# They should be separated into separate folder.
-from pytest import CaptureFixture
+def setup_target(target: str) -> str:
+    return "setup_lint" if target.startswith("lint") else "setup_apply"
 
 
-class TestDotMgr:  # pylint: disable=missing-function-docstring
-    """ Test the DotMgr class. """
+class Runner:
+    def __init__(self, dry_run: bool = False):
+        self.dry_run = dry_run
 
-    def test_do_exit(self):
-        assert DotMgr().do_exit("") is True
+    def run(self, cmd: list[str], check: bool = True) -> int:
+        if self.dry_run:
+            print("+", " ".join(repr(c) if " " in c else c for c in cmd))
+            return 0
+        code = subprocess.call(cmd)
+        if check and code:
+            raise MgrError(f"command failed with exit code {code}: {cmd[0]}")
+        return code
 
-    def test_do_greet_with_name(self, capsys: CaptureFixture):
-        DotMgr().do_greet("Python")
-        captured = capsys.readouterr()
-        assert captured.out == "Hello, Python!\n"
+    def start(self, cmd: list[str]):
+        if self.dry_run:
+            self.run(cmd)
+            return None
+        return subprocess.Popen(cmd)
 
-    def test_do_greet_empty(self, capsys: CaptureFixture):
-        DotMgr().do_greet("")
-        captured = capsys.readouterr()
-        assert captured.out == "Hello, world!\n"
+    def require(self, program: str) -> None:
+        if not self.dry_run and shutil.which(program) is None:
+            raise MgrError(f"'{program}' is not installed or not on PATH")
 
-    def test_home_dir(self):
-        assert Path.home() == DotMgr().dst_dir
 
-    def test_build_dir(self):
-        assert Path.cwd() / "build" == DotMgr().bld_dir
+def docker(runner: Runner, target: str, image: str, shell: str) -> None:
+    runner.require("docker")
+    tty = ["-it"] if target == "shell" else []
+    runner.run(["docker", "run", "--rm", *tty, "-v", f"{REPO}:/repo:ro", image,
+                "bash", "/repo/.test/docker-entry.sh", target, setup_target(target), shell])
 
-    def test_file_dir(self):
-        assert Path.cwd() / "dotfiles" == DotMgr().src_dir
+
+def check_apple_silicon() -> None:
+    if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+        raise MgrError("tart-* targets are only supported on Apple Silicon Macs")
+
+
+def wait_for_vm(runner: Runner, name: str, timeout: int = 180) -> None:
+    deadline = time.monotonic() + timeout
+    while runner.run(["tart", "exec", name, "true"], check=False):
+        if time.monotonic() > deadline:
+            raise MgrError("timed out waiting for the VM")
+        time.sleep(3)
+
+
+def tart(runner: Runner, target: str, image: str, shell: str) -> None:
+    check_apple_silicon()
+    runner.require("tart")
+    name = f"dotfiles-{uuid.uuid4().hex[:8]}"
+    goal = "apply_full" if target == "shell" else target
+    make = ["tart", "exec", name, "/bin/bash", "-lc",
+            f"make -C '{TART_REPO}' {setup_target(goal)} {goal} DISPOSABLE=1"]
+    vm = None
+    runner.run(["tart", "clone", image, name])
+    try:
+        vm = runner.start(["tart", "run", "--no-graphics", f"--dir=repo:{REPO}:ro", name])
+        wait_for_vm(runner, name)
+        runner.run(make)
+        if target == "shell":
+            runner.run(["tart", "exec", "-i", "-t", name, f"/bin/{shell}", "-l"], check=False)
+    finally:
+        runner.run(["tart", "stop", name], check=False)
+        if vm:
+            vm.wait()
+        runner.run(["tart", "delete", name], check=False)
+
+
+BACKENDS = {"docker": (docker, DOCKER_IMAGE), "tart": (tart, TART_IMAGE)}
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("environment", choices=sorted(BACKENDS))
+    parser.add_argument("target", help="a Makefile target, or 'shell'")
+    parser.add_argument("--image", help="override the default image")
+    parser.add_argument("--shell", choices=["bash", "zsh"], default="zsh")
+    parser.add_argument("--dry-run", action="store_true", help="print commands only")
+    args = parser.parse_args(argv)
+    if not args.target.replace("_", "").isalnum():
+        parser.error(f"invalid target: {args.target}")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    backend, default_image = BACKENDS[args.environment]
+    try:
+        backend(Runner(args.dry_run), args.target, args.image or default_image, args.shell)
+    except MgrError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

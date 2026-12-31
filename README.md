@@ -37,14 +37,14 @@ chezmoi apply --source=. --force
 ```
 
 ### Local Testing & Validation (`Makefile`)
-Run local linters or spin up disposable Ubuntu Docker environments to test changes before pushing (see [`TESTING.md`](TESTING.md) for details):
+Test the working tree, including uncommitted changes, before pushing (see [`TESTING.md`](TESTING.md)):
 
 ```bash
-make help            # List all available targets and options
-make lint            # Run TOML, actionlint, and ShellCheck validation locally
-make test            # Run full Ubuntu host E2E test in Docker (installPackages=true)
-make test-container  # Run Ubuntu container-mode test in Docker (isContainer=true)
-make shell           # Spawn an interactive Bash login shell in the test container (or SHELL_BIN=zsh)
+make help              # List all targets
+make docker-lint       # Lint in an Ubuntu container
+make docker-test_full  # Full install and verification
+make docker-shell      # Full install, then a login shell
+make tart-test_basic   # macOS VM (Apple Silicon only)
 ```
 
 ---
