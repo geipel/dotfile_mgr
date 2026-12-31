@@ -9,6 +9,7 @@ export PYTHONDONTWRITEBYTECODE := 1
 
 ACTIONLINT_VERSION ?= 1.7.12
 BIN := $(HOME)/.local/bin
+RUFF_VERSION ?= 0.17.8
 P := set -euo pipefail;
 CM := chezmoi --source="$(CURDIR)"
 # Lets templates render on a machine where 'chezmoi init' has never run
@@ -16,7 +17,7 @@ DATA := --override-data '{"isContainer":false,"installPackages":false}'
 SUDO := $(shell [ "$$(id -u)" = 0 ] || echo sudo)
 UNAME := $(shell uname -s)
 # Prefer uv: it supplies a Python new enough for tomllib, plus pytest
-PY = $(shell command -v uv >/dev/null && echo 'uv run --no-project --python 3.12 --with pytest python' || echo python3)
+PY = $(shell command -v uv >/dev/null && echo 'uv run --no-project --python 3.12 --with pytest --with pytest-cov python' || echo python3)
 
 help: ## Show targets
 	@echo "Run here:          make <target>"
@@ -38,7 +39,8 @@ ifeq ($(UNAME),Darwin)
 	brew install shellcheck actionlint uv
 else
 	$(SUDO) apt-get update
-	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git python3 python3-pytest
+	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git python3 python3-pytest python3-pytest-cov
+	@command -v uv >/dev/null || { curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$(BIN)" UV_NO_MODIFY_PATH=1 sh; }
 	@$(P) command -v actionlint >/dev/null || { mkdir -p "$(BIN)"; \
 	  curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash \
 	  | bash -s -- $(ACTIONLINT_VERSION) "$(BIN)"; }
@@ -54,7 +56,7 @@ endif
 
 # --- lint --------------------------------------------------------------------
 
-lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_gitconfig_nodelta lint_gitconfig_delta lint_python ## All lint targets
+lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_gitconfig_nodelta lint_gitconfig_delta lint_ruff lint_python ## All lint targets
 
 lint_workflows: ## actionlint
 	actionlint -color
@@ -88,8 +90,15 @@ lint_gitconfig_delta: ## gitconfig uses delta when present
 	PATH="$$tmp:$$PATH" $(CM) execute-template $(DATA) < dot_gitconfig.tmpl > "$$tmp/cfg"; \
 	test "$$(git config --file "$$tmp/cfg" --get core.pager)" = delta
 
-lint_python: ## pytest for the helper
-	$(PY) -m pytest -q -p no:cacheprovider tests
+lint_ruff: ## Python lint and format check
+	$(P) uv=$$(command -v uv); \
+	"$$uv" tool run ruff@$(RUFF_VERSION) check --no-cache .; \
+	"$$uv" tool run ruff@$(RUFF_VERSION) format --no-cache --diff .
+
+lint_python: ## pytest with coverage for the helper
+	$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	COVERAGE_FILE="$$tmp/coverage" $(PY) -m pytest -q -p no:cacheprovider \
+	  --cov=dotfile_mgr --cov-report=term-missing --cov-fail-under=90 tests
 
 # --- apply / verify (these modify $HOME) -------------------------------------
 

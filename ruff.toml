@@ -1,0 +1,13 @@
+# Shared by VS Code, `make lint_ruff` and CI
+line-length = 120
+target-version = "py39"  # macOS system Python runs dotfile_mgr.py
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "C90"]
+ignore = ["E402"]
+
+[lint.mccabe]
+max-complexity = 5
+
+[format]
+quote-style = "preserve"
