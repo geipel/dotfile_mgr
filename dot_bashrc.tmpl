@@ -18,11 +18,13 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 
 # --- Ensure PATH in non-login interactive shells (e.g., Linux/containers) ---
 {{- if eq .chezmoi.os "darwin" }}
-  {{- if eq .chezmoi.arch "arm64" }}
-[[ -z "$HOMEBREW_PREFIX" ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
-  {{- else }}
-[[ ":$PATH:" != *":/opt/local/bin:"* ]] && export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
-  {{- end }}
+[[ -d /opt/local && ":$PATH:" != *":/opt/local/bin:"* ]] && export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
+if [[ -z "$HOMEBREW_PREFIX" ]]; then
+  for brew_bin in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [[ -x "$brew_bin" ]]; then eval "$("$brew_bin" shellenv bash)"; break; fi
+  done
+  unset brew_bin
+fi
 {{- end }}
 [[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"
 

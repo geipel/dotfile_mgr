@@ -1,0 +1,10 @@
+{{- /* Prints brew, port or apt. Set the packageManager data value to override. */ -}}
+{{- if hasKey . "packageManager" -}}
+  {{- .packageManager -}}
+{{- else if eq .chezmoi.os "darwin" -}}
+  {{- $brew := lookPath "brew" -}}
+  {{- range .brewPaths }}{{ if stat . }}{{ $brew = . }}{{ end }}{{ end -}}
+  {{- if or $brew (eq .chezmoi.arch "arm64") }}brew{{ else }}port{{ end -}}
+{{- else -}}
+  apt
+{{- end -}}

@@ -1,7 +1,7 @@
 # Dotfiles (`chezmoi`)
 
 Cross-platform dotfiles for developer environment, managed with [`chezmoi`](https://chezmoi.io) supporting:
-**macOS** (Apple Silicon via Homebrew, Intel/other via MacPorts), **Ubuntu hosts**, and **Linux Docker/Dev Containers**.
+**macOS** (Homebrew, or MacPorts on Intel Macs without Homebrew), **Ubuntu hosts**, and **Linux Docker/Dev Containers**.
 
 ---
 
@@ -15,7 +15,7 @@ See [`GOALS.md`](GOALS.md) for what this repository is trying to achieve.
   * Automatically detects container environments (`/.dockerenv`, `/run/.containerenv`, `REMOTE_CONTAINERS`, or `CODESPACES`) and sets `isContainer = true`.
   * On non-container hosts, prompts once during `chezmoi init` (`Install OS packages (Homebrew/MacPorts/APT)?`, defaulting to `false`) and stores the answer as `installPackages` in `~/.config/chezmoi/chezmoi.toml`.
 * **Declarative Package & Runtime Lists:**
-  * `.chezmoidata.toml` defines OS-specific packages for macOS `arm64` (Homebrew taps, brews, and casks), other macOS architectures (MacPorts), and Ubuntu (APT packages).
+  * `.chezmoidata.toml` defines OS-specific packages for macOS with Homebrew (taps, brews, and casks), macOS with MacPorts, and Ubuntu (APT packages).
   * `dot_config/mise/config.toml` defines cross-platform developer runtimes and CLI tools (`python`, `uv`, `node`, and `actionlint`).
   * `.chezmoiexternal.toml` downloads the Pure prompt on Linux.
 * **Automated `run_onchange_` Scripts (`.chezmoiscripts/`):**
@@ -78,8 +78,8 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 
 | Platform | Package Strategy | Behavior |
 | :--- | :--- | :--- |
-| **macOS (Apple Silicon / `arm64`)** | Homebrew (`brew bundle`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; bootstraps Homebrew if missing and installs CLI tools + GUI casks. |
-| **macOS (Intel / Other Architectures)** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; updates ports tree, installs CLI tools, and selects `python314`. |
+| **macOS with Homebrew, or Apple Silicon** | Homebrew (`brew bundle`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; bootstraps Homebrew if missing and installs CLI tools + GUI casks. |
+| **Intel macOS without Homebrew** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; updates ports tree, installs CLI tools, and selects `python314`. |
 | **Ubuntu Linux (Host)** | APT (`apt-get`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; installs core shell, Python, Docker, modern CLI utilities, and `mise` (official installer). Requires 26.04 or newer. |
 | **Containers (Docker / Podman / Dev Containers)** | Skips OS package manager | Detected via `isContainer`; forces `installPackages = false`, applies dotfiles and `mise` tools only, and omits SSH private keys. |
 

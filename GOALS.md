@@ -5,7 +5,7 @@ configured consistently. Testing those dotfiles is a first-class concern.
 
 ## Platforms
 
-* macOS on Apple Silicon (Homebrew) and Intel (MacPorts).
+* macOS: use Homebrew where installed; otherwise Homebrew on Apple Silicon, MacPorts on Intel.
 * Ubuntu, including containers. Leave room for other Linux distributions and WSL.
 
 ## Testing
