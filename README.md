@@ -5,6 +5,8 @@ Cross-platform dotfiles for developer environment, managed with [`chezmoi`](http
 
 ---
 
+See [`GOALS.md`](GOALS.md) for what this repository is trying to achieve.
+
 ## How `chezmoi` Support Works
 
 `chezmoi` stores source files in this repository using naming prefixes (`dot_`, `executable_`) and Go `text/template` files (`.tmpl`) that render differently depending on the target OS, architecture, and environment:
