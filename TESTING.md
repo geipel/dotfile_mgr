@@ -38,3 +38,45 @@ When adding a target to a group in the `Makefile`, add its step to the workflow 
 * Templates are rendered before ShellCheck, with `--override-data` covering each OS/arch.
 * `lint_gitconfig_*` controls `PATH` so both `delta` branches are tested.
 * `verify_login` catches startup errors that `bash -n` and `zsh -n` cannot.
+
+## Non-obvious issues
+
+### Speed and network
+
+* `test_full` downloads a lot: every APT package in `.chezmoidata.toml` (including `docker.io`),
+  `chezmoi`, `mise`, Pure, and the `mise` tools. Docker runs start from a bare image and cache
+  nothing between runs. For quick iteration, use `docker-lint` or `docker-test_basic`.
+* The first Tart run also downloads the macOS VM image.
+* `mise` and other downloads from GitHub can hit its rate limit for anonymous requests.
+
+### What a passing run does not prove
+
+* `test_basic` and `test_container` install no packages. Only `test_full` exercises package installs.
+* `verify_login` checks that shells start, not that prompts or key bindings work. Check those
+  with `make docker-shell`.
+* Tart's `base` image already has Homebrew, so it does not test the Homebrew bootstrap.
+* Tart covers Apple Silicon only, not Intel or MacPorts.
+
+### Environment differences
+
+* Docker starts with the same packages as the CI container (`make`, `ca-certificates`, `git`).
+  Add anything else in a `setup_*` target, or preinstalled packages can hide a missing dependency.
+* A container is detected as one, so package installs are skipped. `apply_full` overrides this.
+* A fresh machine has no `chezmoi` config data, so `execute-template` needs `--override-data`.
+* Full installs need Ubuntu 26.04 or newer (`starship` package, `fzf --bash` and `--zsh`).
+* `apt-get install` installs nothing if any one package is unavailable.
+* Node needs `libatomic1`, which minimal Ubuntu images lack.
+* GitHub-hosted Apple Silicon runners cannot run Tart VMs (no nested virtualization).
+
+### Editing the tests
+
+* macOS ships GNU make 3.81, so avoid newer features such as `.ONESHELL`.
+* The repo is mounted read-only, so tools must write caches and reports elsewhere.
+* New repo-only files need an entry in `.chezmoiignore`, unless their names start with a dot.
+  Otherwise `chezmoi` deploys them to `$HOME`.
+
+### Harmless output
+
+* `cannot set terminal process group` and `no job control` come from interactive shells
+  running without a terminal.
+* `which mise` in Zsh prints a shell function, which means activation worked.
