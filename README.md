@@ -87,30 +87,37 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 
 ```text
 ~/.local/share/chezmoi/
-├── .chezmoi.toml.tmpl                             # Container detection (`isContainer`) & opt-in `installPackages` prompt
-├── .chezmoidata.toml                              # OS & architecture package definitions
-├── .chezmoiignore                                 # Excludes README.md, .github/, macOS Library/ on Linux, and private SSH keys in containers
+├── .chezmoi.toml.tmpl                               # Container detection (`isContainer`) and opt-in `installPackages` prompt
+├── .chezmoidata.toml                                # Package lists (Homebrew, MacPorts, APT) and the Intel Homebrew path
+├── .chezmoiexternal.toml                            # Downloads the Pure prompt on Linux
+├── .chezmoiignore                                   # Keeps repo-only files out of `$HOME`
 ├── .chezmoiscripts/
-│   ├── run_onchange_before_install-packages.sh.tmpl # Gated OS package installer (runs only if `installPackages = true`)
-│   └── run_onchange_after_mise-install.sh.tmpl    # Installs/updates mise tools when config.toml changes (if `mise` is installed)
-├── .github/
-│   └── workflows/
-│       └── ci.yml                                 # GitHub Actions CI (ShellCheck, actionlint, macOS/Ubuntu host, Ubuntu container)
-├── dot_local/
-│   └── bin/
-│       └── executable_install-packages.tmpl       # On-demand CLI script (`~/.local/bin/install-packages`) to install/update OS packages
-├── dot_bash_profile.tmpl                          # Bash login profile (XDG dirs, PATH, mise shims, sources .bashrc)
-├── dot_bashrc.tmpl                                # Bash interactive config (mise, Pure-style prompt, CLI aliases)
-├── dot_zshenv.tmpl                                # Zsh environment (XDG dirs)
-├── dot_zprofile.tmpl                              # Zsh login profile (PATH, mise shims)
-├── dot_zshrc.tmpl                                 # Zsh interactive config (mise, Pure prompt, CLI aliases)
-├── dot_gitconfig.tmpl                             # Git configuration with lookPath guard for git-delta
+│   ├── run_onchange_before_install-packages.sh.tmpl # OS package install (only if `installPackages = true`)
+│   └── run_onchange_after_mise-install.sh.tmpl      # Installs mise tools when their config changes
+├── .chezmoitemplates/
+│   └── package-manager                              # Chooses `brew`, `port` or `apt`
+├── .github/workflows/ci.yml                         # CI: runs `Makefile` targets
+├── .test/docker-entry.sh                            # Sets up the disposable Docker test container
+├── .vscode/                                         # Editor settings and recommended extensions
 ├── dot_config/
-│   ├── starship.toml                              # Starship configured to simulate Pure prompt, for bash installs
-│   └── mise/
-│       └── config.toml                            # Global runtimes & tools (python, uv, node, actionlint)
-├── LICENSE                                        # MIT open-source license
-├── README.md                                      # Repository documentation
-├── TESTING.md                                     # Continuous Integration and Testing Guide
-└── TODO.md                                        # Future Plans
+│   ├── mise/config.toml                             # Global tools (python, uv, node, actionlint)
+│   └── starship.toml                                # Bash prompt, styled like Pure
+├── dot_local/bin/
+│   └── executable_install-packages.tmpl             # On-demand package install and update
+├── dot_bash_profile.tmpl                            # Bash login setup
+├── dot_bashrc.tmpl                                  # Bash interactive config
+├── dot_zshenv.tmpl                                  # Zsh environment
+├── dot_zprofile.tmpl                                # Zsh login setup
+├── dot_zshrc.tmpl                                   # Zsh interactive config
+├── dot_gitconfig.tmpl                               # Git config, using delta when present
+├── tests/
+│   └── test_dotfile_mgr.py                          # `pytest` tests for the helper
+├── dotfile_mgr.py                                   # Runs `make` targets in Docker or a Tart VM
+├── Makefile                                         # All setup and test targets
+├── ruff.toml                                        # Python lint and format rules
+├── GOALS.md                                         # What this repository is for
+├── LICENSE                                          # MIT license
+├── README.md                                        # Usage and architecture
+├── TESTING.md                                       # Testing guide and known issues
+└── TODO.md                                          # Planned work
 ```
