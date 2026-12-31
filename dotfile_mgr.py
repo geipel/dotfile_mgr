@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 # =============================================================================
 # Copyright (c) 2024 by Mike Geipel
 # MIT License: https://github.com/geipel/dotfile_mgr/blob/main/LICENSE
@@ -63,8 +62,22 @@ class Runner:
 def docker(runner: Runner, target: str, image: str, shell: str) -> None:
     runner.require("docker")
     tty = ["-it"] if target == "shell" else []
-    runner.run(["docker", "run", "--rm", *tty, "-v", f"{REPO}:/repo:ro", image,
-                "bash", "/repo/.test/docker-entry.sh", target, setup_target(target), shell])
+    runner.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            *tty,
+            "-v",
+            f"{REPO}:/repo:ro",
+            image,
+            "bash",
+            "/repo/.test/docker-entry.sh",
+            target,
+            setup_target(target),
+            shell,
+        ]
+    )
 
 
 def check_apple_silicon() -> None:
@@ -85,8 +98,7 @@ def tart(runner: Runner, target: str, image: str, shell: str) -> None:
     runner.require("tart")
     name = f"dotfiles-{uuid.uuid4().hex[:8]}"
     goal = "apply_full" if target == "shell" else target
-    make = ["tart", "exec", name, "/bin/bash", "-lc",
-            f"make -C '{TART_REPO}' {setup_target(goal)} {goal} DISPOSABLE=1"]
+    make = ["tart", "exec", name, "/bin/bash", "-lc", f"make -C '{TART_REPO}' {setup_target(goal)} {goal} DISPOSABLE=1"]
     vm = None
     runner.run(["tart", "clone", image, name])
     try:

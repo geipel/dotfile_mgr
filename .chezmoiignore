@@ -17,3 +17,4 @@ Library/
 # dotfile support for tests and invocations
 dotfile_mgr.py
 tests/
+ruff.toml
