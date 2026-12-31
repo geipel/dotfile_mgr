@@ -79,11 +79,11 @@ lint_install_scripts: ## ShellCheck install scripts for each OS/arch
 	  done; \
 	done
 
-lint_package_manager: ## Homebrew if installed, else by CPU (brew on arm64, port on Intel)
+lint_package_manager: ## brew on Apple Silicon; on Intel, brew if installed, else port
 	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); touch "$$tmp/brew"; \
 	check() { \
-	  got=$$(PATH="$$tmp/empty" "$$cm" --source="$(CURDIR)" execute-template \
-	    --override-data "{\"brewPaths\":[\"$$3\"],\"chezmoi\":{\"os\":\"$$1\",\"arch\":\"$$2\"}}" \
+	  got=$$(PATH="$$tmp" "$$cm" --source="$(CURDIR)" execute-template \
+	    --override-data "{\"intelBrew\":\"$$3\",\"chezmoi\":{\"os\":\"$$1\",\"arch\":\"$$2\"}}" \
 	    '{{ includeTemplate "package-manager" . }}'); \
 	  echo "$$1 $$2, brew at $$3: $$got"; [ "$$got" = "$$4" ] || { echo "expected $$4" >&2; exit 1; }; \
 	}; \

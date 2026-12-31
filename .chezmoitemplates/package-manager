@@ -2,9 +2,7 @@
 {{- if hasKey . "packageManager" -}}
   {{- .packageManager -}}
 {{- else if eq .chezmoi.os "darwin" -}}
-  {{- $brew := lookPath "brew" -}}
-  {{- range .brewPaths }}{{ if stat . }}{{ $brew = . }}{{ end }}{{ end -}}
-  {{- if or $brew (eq .chezmoi.arch "arm64") }}brew{{ else }}port{{ end -}}
+  {{- if or (eq .chezmoi.arch "arm64") (stat .intelBrew) }}brew{{ else }}port{{ end -}}
 {{- else -}}
   apt
 {{- end -}}

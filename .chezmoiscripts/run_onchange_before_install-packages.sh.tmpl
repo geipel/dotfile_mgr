@@ -17,13 +17,13 @@ trap 'sudo -k' EXIT
   {{- if eq (includeTemplate "package-manager" .) "brew" }}
 {{- if eq .chezmoi.arch "arm64" }}
 export PATH="/opt/homebrew/bin:$PATH"
-{{- else }}
-export PATH="/usr/local/bin:$PATH"
-{{- end }}
-if ! command -v brew >/dev/null 2>&1; then
+if [[ ! -x /opt/homebrew/bin/brew ]]; then
     NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
+{{- else }}
+export PATH="/usr/local/bin:$PATH"
+{{- end }}
 
 brew update
 brew bundle --file=/dev/stdin <<EOF_BREW
