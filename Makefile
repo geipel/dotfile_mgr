@@ -28,20 +28,25 @@ help: ## Show targets
 # --- setup -------------------------------------------------------------------
 
 setup_chezmoi:
-	@command -v chezmoi >/dev/null || sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$(BIN)"
+	@$(P) command -v chezmoi >/dev/null || { script=$$(curl -fsLS get.chezmoi.io); sh -c "$$script" -- -b "$(BIN)"; }
 
-setup_lint: setup_chezmoi ## Install lint tools
+setup_lint: packages_lint setup_chezmoi ## Install lint tools
+
+# Packages come first: installing chezmoi needs curl
+packages_lint:
 ifeq ($(UNAME),Darwin)
 	brew install shellcheck actionlint uv
 else
 	$(SUDO) apt-get update
-	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends shellcheck git python3 python3-pytest
+	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git python3 python3-pytest
 	@$(P) command -v actionlint >/dev/null || { mkdir -p "$(BIN)"; \
 	  curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash \
 	  | bash -s -- $(ACTIONLINT_VERSION) "$(BIN)"; }
 endif
 
-setup_apply: setup_chezmoi ## Install what the apply/verify targets need
+setup_apply: packages_apply setup_chezmoi ## Install what the apply/verify targets need
+
+packages_apply:
 ifeq ($(UNAME),Linux)
 	$(SUDO) apt-get update
 	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh
