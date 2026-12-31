@@ -4,7 +4,7 @@ set -euo pipefail
 target=$1 setup=$2 shell=$3
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends make curl ca-certificates git zsh
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends make ca-certificates git  # same as the CI container; setup_* adds the rest
 
 # Container mode runs as root, without sudo
 if [[ $target == test_container || $target == apply_container ]]; then
