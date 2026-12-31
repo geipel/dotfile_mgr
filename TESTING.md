@@ -29,7 +29,8 @@ CI sets `CI`, which also allows them.
 ## CI
 
 `.github/workflows/ci.yml` runs each target as its own step. `lint` runs first, then
-`test_basic` on Ubuntu and macOS and `test_container` in an Ubuntu container.
+`test_basic` on Ubuntu and macOS, `test_container` in an Ubuntu container, and
+`docker-test_full` for a full Ubuntu 26.04 install.
 When adding a target to a group in the `Makefile`, add its step to the workflow too.
 
 ## Notes
