@@ -1,48 +1,152 @@
-IMAGE ?= ubuntu:26.04
-SHELL_BIN ?= bash
+# Test targets. Names: <environment>-<target>; underscores join words in a target.
+# Must stay compatible with GNU make 3.81 (the version shipped with macOS).
+SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help lint test test-container shell check
+.NOTPARALLEL:
 
-define BASE_PKGS
-apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh sudo
-endef
+export PATH := $(HOME)/.local/bin:$(PATH)
+export PYTHONDONTWRITEBYTECODE := 1
 
-HOST_SETUP = bash /repo/.test/host-setup.sh
+ACTIONLINT_VERSION ?= 1.7.12
+BIN := $(HOME)/.local/bin
+P := set -euo pipefail;
+CM := chezmoi --source="$(CURDIR)"
+# Lets templates render on a machine where 'chezmoi init' has never run
+DATA := --override-data '{"isContainer":false,"installPackages":false}'
+SUDO := $(shell [ "$$(id -u)" = 0 ] || echo sudo)
+UNAME := $(shell uname -s)
+# Prefer uv: it supplies a Python new enough for tomllib, plus pytest
+PY = $(shell command -v uv >/dev/null && echo 'uv run --no-project --python 3.12 --with pytest python' || echo python3)
 
-help: ## Show available Makefile targets and usage options
-	@echo "Usage: make [target] [IMAGE=ubuntu:26.04] [SHELL_BIN=bash|zsh]"
-	@echo ""
-	@echo "Targets:"
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+help: ## Show targets
+	@echo "Run here:          make <target>"
+	@echo "Run in Docker:     make docker-<target>   (or docker-shell)"
+	@echo "Run in a Tart VM:  make tart-<target>     (or tart-shell; Apple Silicon only)"
+	@echo
+	@grep -hE '^[a-z_]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-28s %s\n", $$1, $$2}'
 
-lint: ## Validate TOML files, GitHub workflows, and rendered shell templates locally
-	python3 -c 'import tomllib, glob; [tomllib.load(open(p, "rb")) for p in glob.glob("**/*.toml", recursive=True)]'
+# --- setup -------------------------------------------------------------------
+
+setup_chezmoi:
+	@$(P) command -v chezmoi >/dev/null || { script=$$(curl -fsLS get.chezmoi.io); sh -c "$$script" -- -b "$(BIN)"; }
+
+setup_lint: packages_lint setup_chezmoi ## Install lint tools
+
+# Packages come first: installing chezmoi needs curl
+packages_lint:
+ifeq ($(UNAME),Darwin)
+	brew install shellcheck actionlint uv
+else
+	$(SUDO) apt-get update
+	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git python3 python3-pytest
+	@$(P) command -v actionlint >/dev/null || { mkdir -p "$(BIN)"; \
+	  curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash \
+	  | bash -s -- $(ACTIONLINT_VERSION) "$(BIN)"; }
+endif
+
+setup_apply: packages_apply setup_chezmoi ## Install what the apply/verify targets need
+
+packages_apply:
+ifeq ($(UNAME),Linux)
+	$(SUDO) apt-get update
+	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates git zsh
+endif
+
+# --- lint --------------------------------------------------------------------
+
+lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_gitconfig_nodelta lint_gitconfig_delta lint_python ## All lint targets
+
+lint_workflows: ## actionlint
 	actionlint -color
-	chezmoi execute-template --source=. < dot_bash_profile.tmpl | shellcheck -s bash -e SC1091 -
-	chezmoi execute-template --source=. < dot_bashrc.tmpl | shellcheck -s bash -e SC1090,SC1091 -
-	chezmoi execute-template --source=. < .chezmoiscripts/run_onchange_after_mise-install.sh.tmpl | shellcheck -s bash -
-	for f in .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl dot_local/bin/executable_install-packages.tmpl; do \
-		for d in '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"arm64"}}' \
-		         '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"darwin","arch":"amd64"}}' \
-		         '{"installPackages":true,"isContainer":false,"chezmoi":{"os":"linux","arch":"amd64","osRelease":{"id":"ubuntu"}}}'; do \
-			chezmoi execute-template --source=. --override-data "$$d" < "$$f" | shellcheck -s bash -; \
-		done; \
+
+lint_toml: ## Parse TOML files, including hidden ones
+	$(PY) -c 'import tomllib; [tomllib.load(open(p, "rb")) for p in (".chezmoidata.toml", "dot_config/starship.toml", "dot_config/mise/config.toml")]'
+
+lint_bash: ## ShellCheck the Bash dotfiles and mise script
+	$(P) $(CM) execute-template $(DATA) < dot_bash_profile.tmpl | shellcheck -s bash -e SC1091 -
+	$(P) $(CM) execute-template $(DATA) < dot_bashrc.tmpl | shellcheck -s bash -e SC1090,SC1091 -
+	$(P) $(CM) execute-template $(DATA) < .chezmoiscripts/run_onchange_after_mise-install.sh.tmpl | shellcheck -s bash -
+
+lint_install_scripts: ## ShellCheck install scripts for each OS/arch
+	@$(P) for f in .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl dot_local/bin/executable_install-packages.tmpl; do \
+	  for os in '"darwin","arch":"arm64"' '"darwin","arch":"amd64"' '"linux","arch":"amd64","osRelease":{"id":"ubuntu"}'; do \
+	    echo "$$f: $$os"; \
+	    $(CM) execute-template --override-data "{\"installPackages\":true,\"isContainer\":false,\"chezmoi\":{\"os\":$$os}}" < "$$f" \
+	      | shellcheck -s bash -; \
+	  done; \
 	done
-	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	PATH="/usr/bin:/bin" chezmoi execute-template --source=. < dot_gitconfig.tmpl > "$$tmp/no-delta.cfg"; \
-	git config --list --file "$$tmp/no-delta.cfg" >/dev/null; \
-	! git config --file "$$tmp/no-delta.cfg" --get core.pager >/dev/null; \
-	printf '#!/bin/sh\nexit 0\n' > "$$tmp/delta" && chmod +x "$$tmp/delta"; \
-	PATH="$$tmp:$$PATH" chezmoi execute-template --source=. < dot_gitconfig.tmpl > "$$tmp/delta.cfg" && git config --file "$$tmp/delta.cfg" --get core.pager | grep -qx 'delta'
 
-test: ## Run full Ubuntu host E2E test in Docker (installPackages=true, isContainer=false)
-	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP) && su - tester -c "bash -lic \"which python uv node mise\" && zsh -lic \"which python uv node mise\""'
+lint_gitconfig_nodelta: ## gitconfig renders without delta
+	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); \
+	PATH="$$tmp" "$$cm" --source="$(CURDIR)" execute-template $(DATA) < dot_gitconfig.tmpl > "$$tmp/cfg"; \
+	git config --list --file "$$tmp/cfg" >/dev/null; \
+	if git config --file "$$tmp/cfg" --get core.pager; then echo "unexpected pager" >&2; exit 1; fi
 
-test-container: ## Run Ubuntu container-mode test in Docker (isContainer=true, installPackages=false)
-	docker run --rm -v "$(PWD):/repo:ro" $(IMAGE) bash -lc 'set -euo pipefail; $(BASE_PKGS); sh -c "$$(curl -fsLS get.chezmoi.io)" -- -b "$$HOME/.local/bin"; "$$HOME/.local/bin/chezmoi" init --source=/repo --promptDefaults; "$$HOME/.local/bin/chezmoi" data | grep -q "\"isContainer\": true"; "$$HOME/.local/bin/chezmoi" apply --source=/repo --force; bash -lic "exit 0"; zsh -lic "exit 0"'
+lint_gitconfig_delta: ## gitconfig uses delta when present
+	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	printf '#!/bin/sh\nexit 0\n' > "$$tmp/delta"; chmod +x "$$tmp/delta"; \
+	PATH="$$tmp:$$PATH" $(CM) execute-template $(DATA) < dot_gitconfig.tmpl > "$$tmp/cfg"; \
+	test "$$(git config --file "$$tmp/cfg" --get core.pager)" = delta
 
-shell: ## Spawn an interactive login shell inside the configured Ubuntu test container
-	docker run --rm -it -v "$(PWD):/repo:ro" $(IMAGE) bash -lc '$(HOST_SETUP) && exec su - tester -s /bin/$(SHELL_BIN) -l'
+lint_python: ## pytest for the helper
+	$(PY) -m pytest -q -p no:cacheprovider tests
 
-check: lint test test-container ## Run all local lint, host E2E, and container tests
+# --- apply / verify (these modify $HOME) -------------------------------------
 
+require_disposable:
+	@[ -n "$${CI:-}" ] || [ "$(DISPOSABLE)" = 1 ] || { \
+	  echo "This changes $(HOME). Use docker-/tart- targets, or set DISPOSABLE=1." >&2; exit 1; }
+
+apply_basic: require_disposable ## Apply without installing packages
+	$(CM) init --promptDefaults
+	$(CM) apply --force
+
+apply_container: require_disposable ## Apply and check container detection
+	$(CM) init --promptDefaults
+	$(P) $(CM) data | grep -q '"isContainer": true'
+	$(CM) apply --force
+
+apply_full: require_disposable ## Apply with package installs
+	$(CM) init --promptDefaults
+	$(CM) apply --force --override-data '{"isContainer":false,"installPackages":true}'
+
+verify_files: ## Expected files are deployed, repo files are not
+	@$(P) for f in .zshrc .zprofile .bashrc .bash_profile .gitconfig .config/mise/config.toml .config/starship.toml; do \
+	  test -f "$$HOME/$$f" || { echo "missing $$f" >&2; exit 1; }; done; \
+	test -x "$$HOME/.local/bin/install-packages"; \
+	for f in README.md .github tests; do test ! -e "$$HOME/$$f" || { echo "unexpected $$f" >&2; exit 1; }; done
+
+verify_syntax: ## Deployed shell files parse
+	@$(P) for f in .bash_profile .bashrc .local/bin/install-packages; do bash -n "$$HOME/$$f"; done; \
+	for f in .zprofile .zshrc; do zsh -n "$$HOME/$$f"; done
+
+verify_gitconfig: ## Deployed gitconfig is valid
+	$(P) test "$$(git config --file "$$HOME/.gitconfig" --get merge.conflictstyle)" = zdiff3
+
+verify_login: ## Login shells start
+	bash -lic 'exit 0'
+	zsh -lic 'exit 0'
+
+verify_tools: ## mise-managed tools resolve
+	bash -lic 'which python uv node mise'
+	zsh -lic 'which python uv node mise'
+
+verify_no_sudo: ## Container mode did not need sudo
+	@if command -v sudo >/dev/null; then echo "unexpected sudo" >&2; exit 1; fi
+
+# --- groups ------------------------------------------------------------------
+
+verify: verify_files verify_syntax verify_gitconfig verify_login
+test_basic: apply_basic verify ## Apply without packages, then verify
+test_container: apply_container verify verify_no_sudo ## Container mode
+test_full: apply_full verify verify_tools ## Full install, then verify
+test: test_full ## Same as test_full
+check: docker-lint docker-test_full docker-test_container ## Everything, in Docker
+
+# --- environments ------------------------------------------------------------
+
+docker-%:
+	python3 dotfile_mgr.py docker $* $(ARGS)
+
+tart-%:
+	python3 dotfile_mgr.py tart $* $(ARGS)

@@ -14,5 +14,6 @@ Library/
 !*.pub
 {{ end }}
 
-# Temporary files: legacy
+# dotfile support for tests and invocations
 dotfile_mgr.py
+tests/
