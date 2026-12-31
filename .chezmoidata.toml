@@ -1,5 +1,5 @@
-# Where an existing Homebrew is looked for (Apple Silicon, then Intel)
-brewPaths = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"]
+# An Intel Mac uses Homebrew only if it is here (Apple Silicon always uses Homebrew)
+intelBrew = "/usr/local/bin/brew"
 
 [packages.darwin.brew]
   taps = []
