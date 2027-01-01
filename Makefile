@@ -10,6 +10,9 @@ export PYTHONDONTWRITEBYTECODE := 1
 ACTIONLINT_VERSION ?= 1.7.12
 BIN := $(HOME)/.local/bin
 RUFF_VERSION ?= 0.17.8
+SHFMT_VERSION ?= 3.10.0
+TAPLO_VERSION ?= 0.9.3
+FMT_IMAGE ?= dotfile-mgr-fmt:local
 P := set -euo pipefail;
 CM := chezmoi --source="$(CURDIR)"
 # Lets templates render on a machine where 'chezmoi init' has never run
@@ -114,6 +117,16 @@ lint_python: ## pytest with coverage for the helper
 	COVERAGE_FILE="$$tmp/coverage" $(PY) -m pytest -q -p no:cacheprovider \
 	  --cov=dotfile_mgr --cov-report=term-missing --cov-fail-under=90 tests
 
+# NOT part of `lint`: needs a real Docker daemon. Running it under `docker-lint` would be
+# Docker-in-Docker -- that disposable container has no Docker socket of its own.
+lint_fmt_image: ## Build the fmt image fresh and prove ruff/shfmt/taplo work inside it
+	docker build -f .test/fmt.Dockerfile \
+	  --build-arg RUFF_VERSION=$(RUFF_VERSION) --build-arg SHFMT_VERSION=$(SHFMT_VERSION) --build-arg TAPLO_VERSION=$(TAPLO_VERSION) \
+	  -t $(FMT_IMAGE) .
+	docker run --rm $(FMT_IMAGE) ruff --version
+	docker run --rm $(FMT_IMAGE) shfmt --version
+	docker run --rm $(FMT_IMAGE) taplo --version
+
 # --- apply / verify (these modify $HOME) -------------------------------------
 
 require_disposable:
@@ -167,6 +180,13 @@ test: test_full ## Same as test_full
 check: docker-lint docker-test_full docker-test_container ## Everything, in Docker
 
 # --- environments ------------------------------------------------------------
+
+fmt_up: ## Start the persistent container with ruff/shfmt/taplo for the format hook
+	RUFF_VERSION=$(RUFF_VERSION) SHFMT_VERSION=$(SHFMT_VERSION) TAPLO_VERSION=$(TAPLO_VERSION) \
+	  python3 dotfile_mgr.py fmt up $(ARGS)
+
+fmt_down: ## Stop and remove the format-hook container
+	python3 dotfile_mgr.py fmt down $(ARGS)
 
 docker-%:
 	python3 dotfile_mgr.py docker $* $(ARGS)

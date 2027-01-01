@@ -47,6 +47,8 @@ make docker-lint       # Lint in an Ubuntu container
 make docker-test_full  # Full install and verification
 make docker-shell      # Full install, then a login shell
 make tart-test_basic   # macOS VM (Apple Silicon only)
+make lint_fmt_image    # Build the format-hook image and check its tools
+make fmt_up            # Start the persistent format-hook container
 ```
 
 ---

@@ -6,13 +6,16 @@
 
 """Run this repo's Makefile targets inside a disposable Docker or Tart environment.
 
-The working tree is shared read-only, so uncommitted changes are tested.
+The working tree is shared read-only, so uncommitted changes are tested. The `fmt`
+backend is the exception: its persistent container mounts the repo read-write so the
+format-on-edit hook can write files back in place.
 Standard library only; must run on the Python 3.9 shipped with macOS.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import shutil
 import subprocess
@@ -25,6 +28,8 @@ REPO = Path(__file__).resolve().parent
 DOCKER_IMAGE = "ubuntu:26.04"
 TART_IMAGE = "ghcr.io/cirruslabs/macos-tahoe-base:latest"
 TART_REPO = "/Volumes/My Shared Files/repo"
+FMT_IMAGE = "dotfile-mgr-fmt:local"
+FMT_CONTAINER = "dotfile-mgr-fmt"
 
 
 class MgrError(Exception):
@@ -114,7 +119,45 @@ def tart(runner: Runner, target: str, image: str, shell: str) -> None:
         runner.run(["tart", "delete", name], check=False)
 
 
-BACKENDS = {"docker": (docker, DOCKER_IMAGE), "tart": (tart, TART_IMAGE)}
+def container_exists(runner: Runner, name: str) -> bool:
+    return runner.run(["docker", "container", "inspect", name], check=False) == 0
+
+
+def build_args_from_env(names: list[str]) -> list[str]:
+    """--build-arg flags for whichever of `names` are set in the environment.
+
+    The Dockerfile's ARGs carry their own defaults, so this is a no-op (and the
+    defaults apply) when invoked without the Makefile's pinned versions set.
+    """
+    args = []
+    for name in names:
+        if name in os.environ:
+            args += ["--build-arg", f"{name}={os.environ[name]}"]
+    return args
+
+
+def fmt(runner: Runner, target: str, image: str, shell: str) -> None:
+    runner.require("docker")
+    if target == "up":
+        if container_exists(runner, FMT_CONTAINER):
+            runner.run(["docker", "start", FMT_CONTAINER])
+        else:
+            build_args = build_args_from_env(["RUFF_VERSION", "SHFMT_VERSION", "TAPLO_VERSION"])
+            runner.run(
+                ["docker", "build", "-f", str(REPO / ".test" / "fmt.Dockerfile"), *build_args, "-t", image, str(REPO)]
+            )
+            # Read-write mount (no ':ro'): unlike docker()'s disposable mount, this
+            # container must write formatted files back into the repo.
+            runner.run(
+                ["docker", "run", "-d", "--name", FMT_CONTAINER, "-v", f"{REPO}:/repo", image, "sleep", "infinity"]
+            )
+    elif target == "down":
+        runner.run(["docker", "rm", "-f", FMT_CONTAINER], check=False)
+    else:
+        raise MgrError(f"fmt target must be 'up' or 'down', not {target!r}")
+
+
+BACKENDS = {"docker": (docker, DOCKER_IMAGE), "tart": (tart, TART_IMAGE), "fmt": (fmt, FMT_IMAGE)}
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:

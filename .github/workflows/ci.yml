@@ -20,6 +20,7 @@ jobs:
       - run: make lint_gitconfig_delta
       - run: make lint_ruff
       - run: make lint_python
+      - run: make lint_fmt_image
 
   test-host:
     needs: lint
