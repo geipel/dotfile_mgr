@@ -1,0 +1,7 @@
+# Read by shfmt (format hook) and editors
+root = true
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 4
+switch_case_indent = true

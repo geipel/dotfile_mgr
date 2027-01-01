@@ -1,0 +1,6 @@
+# Keeps the format hook in line with the existing TOML style
+[[rule]]
+include = ["**/.chezmoidata.toml"]
+
+[rule.formatting]
+indent_entries = true
