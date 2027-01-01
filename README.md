@@ -110,13 +110,20 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── .chezmoidata.toml                                # Package lists (Homebrew, MacPorts, APT) and the Intel Homebrew path
 ├── .chezmoiexternal.toml                            # Downloads the Pure prompt on Linux
 ├── .chezmoiignore                                   # Keeps repo-only files out of `$HOME`
+├── .claude/settings.json                            # Claude Code format-on-edit hook
 ├── .chezmoiscripts/
 │   ├── run_onchange_before_install-packages.sh.tmpl # OS package install (only if `installPackages = true`)
 │   └── run_onchange_after_mise-install.sh.tmpl      # Installs mise tools when their config changes
 ├── .chezmoitemplates/
 │   └── package-manager                              # Chooses `brew`, `port` or `apt`
+├── .editorconfig                                    # Shell formatting style
 ├── .github/workflows/ci.yml                         # CI: runs `Makefile` targets
-├── .test/docker-entry.sh                            # Sets up the disposable Docker test container
+├── .gitignore                                       # Files Git does not track
+├── .taplo.toml                                      # TOML formatting style
+├── .test/
+│   ├── docker-entry.sh                              # Sets up the disposable Docker test container
+│   ├── fmt-hook.sh                                  # Formats files edited by Claude Code
+│   └── fmt.Dockerfile                               # Image with the formatters
 ├── .vscode/                                         # Editor settings and recommended extensions
 ├── dot_config/
 │   ├── mise/config.toml                             # Global tools (python, uv, node, actionlint)
@@ -130,13 +137,18 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── dot_zshrc.tmpl                                   # Zsh interactive config
 ├── dot_gitconfig.tmpl                               # Git config, using delta when present
 ├── tests/
-│   └── test_dotfile_mgr.py                          # `pytest` tests for the helper
-├── dotfile_mgr.py                                   # Runs `make` targets in Docker or a Tart VM
+│   ├── test_dotfile_mgr.py                          # `pytest` tests for the helper
+│   └── test_fmt_hook.py                             # `pytest` tests for the format hook
+├── dotfile_mgr.py                                   # Runs `make` targets in Docker or Tart; manages the format container
 ├── Makefile                                         # All setup and test targets
 ├── ruff.toml                                        # Python lint and format rules
+├── CLAUDE.md                                        # Instructions for Claude Code
 ├── GOALS.md                                         # What this repository is for
 ├── LICENSE                                          # MIT license
 ├── README.md                                        # Usage and architecture
 ├── TESTING.md                                       # Testing guide and known issues
 └── TODO.md                                          # Planned work
 ```
+`chezmoi` skips source entries that start with a dot, apart from its own `.chezmoi*` files.
+Other repo-only files must be listed in `.chezmoiignore`.
+
