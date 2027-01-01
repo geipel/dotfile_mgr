@@ -67,3 +67,19 @@ Open a brand-new login shell (`exec zsh -l` or `exec bash -l`) and verify every 
 * [ ] Run `~/.local/bin/install-packages` manually and verify it executes the OS package sync cleanly on demand.
 * [ ] Clean up the temporary macOS user account or delete the test VM (`multipass delete dotfiles-test && multipass purge`).
 
+---
+
+## 5. Format-on-Edit Hook Follow-ups
+
+Deferred from the initial implementation (`.claude/settings.json`, `.test/fmt-hook.sh`,
+`dotfile_mgr.py`'s `fmt` backend) — see `TESTING.md` for how it works.
+
+* [ ] Confirm the pinned `SHFMT_VERSION` (`3.10.0`) and `TAPLO_VERSION` (`0.9.3`) in the `Makefile`
+  are still current, valid releases, and bump if not. They were set from a plan draft without a
+  final check against the actual GitHub releases.
+* [ ] Check whether Claude Code's `MultiEdit` tool (where it exists as a name distinct from `Edit`)
+  needs its own entry in the `PostToolUse` matcher in `.claude/settings.json` — it currently only
+  matches `Write|Edit`, so edits made through `MultiEdit`, if any, would silently skip formatting.
+* [ ] Consider having `fmt_up` detect a changed `.test/fmt.Dockerfile` and rebuild automatically,
+  instead of requiring a manual `fmt_down` first (see the limitation noted in `TESTING.md`).
+
