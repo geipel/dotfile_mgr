@@ -47,9 +47,25 @@ make docker-lint       # Lint in an Ubuntu container
 make docker-test_full  # Full install and verification
 make docker-shell      # Full install, then a login shell
 make tart-test_basic   # macOS VM (Apple Silicon only)
-make lint_fmt_image    # Build the format-hook image and check its tools
-make fmt_up            # Start the persistent format-hook container
 ```
+
+### Format-on-Edit Hook (Claude Code)
+`.claude/settings.json` wires a `PostToolUse` hook (`.test/fmt-hook.sh`) that formats Python,
+shell, and TOML files with `ruff`/`shfmt`/`taplo` after Claude Code writes or edits them. None of
+those tools need to be installed on your machine — they run inside a persistent Docker container
+instead (see `TESTING.md` for why it's persistent rather than disposable like `docker-*`/`tart-*`).
+
+This is **opt-in per session, not automatic**:
+
+```bash
+make fmt_up    # Build (first time) and start the container -- enables the hook
+make fmt_down  # Stop and remove the container -- the hook silently no-ops until you fmt_up again
+```
+
+The hook never starts the container itself, so if you haven't run `make fmt_up`, edits simply
+aren't formatted — nothing breaks, nothing errors, it just does nothing. `make fmt_down` keeps the
+built image cached for a fast restart; to also reclaim that disk space, run
+`docker rmi dotfile-mgr-fmt:local` (next `fmt_up` then rebuilds from scratch).
 
 ---
 
