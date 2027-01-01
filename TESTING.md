@@ -22,6 +22,12 @@ matching `setup_*` target first. Pass options with `ARGS`, for example
 * `test_basic`: apply without installing packages, then verify.
 * `test_container`: container detection, without sudo.
 * `test_full`: install packages and tools, then verify.
+* `fmt_up` / `fmt_down`: start/stop the persistent container (`ruff`, `shfmt`, `taplo`) that backs
+  the Claude Code format-on-edit hook (`.claude/settings.json`, `.test/fmt-hook.sh`). Unlike the
+  disposable `docker-*`/`tart-*` containers, this one stays running and mounts the repo
+  **read-write**, since it formats files in place.
+* `lint_fmt_image`: builds the format-hook image fresh and runs each tool's `--version` inside it,
+  to prove the populated image actually works.
 
 `apply_*` and `test_*` change `$HOME`, so on a bare machine they require `DISPOSABLE=1`.
 CI sets `CI`, which also allows them.
@@ -67,6 +73,13 @@ When adding a target to a group in the `Makefile`, add its step to the workflow 
 * `apt-get install` installs nothing if any one package is unavailable.
 * Node needs `libatomic1`, which minimal Ubuntu images lack.
 * GitHub-hosted Apple Silicon runners cannot run Tart VMs (no nested virtualization).
+* `lint_fmt_image` needs a real Docker daemon, so it is deliberately **not** part of `lint` or
+  `check`. `docker-lint` runs the `lint` aggregate *inside* a disposable container that has no
+  Docker socket of its own; adding `lint_fmt_image` there would be Docker-in-Docker. Run it
+  directly on a host with Docker instead.
+* `fmt up` only builds the image and creates the container the first time; if the container
+  already exists it just `docker start`s it, even if `.test/fmt.Dockerfile` changed since. Run
+  `fmt_down` then `fmt_up` to pick up Dockerfile edits.
 
 ### Editing the tests
 
