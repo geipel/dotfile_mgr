@@ -45,4 +45,3 @@ style = "yellow"
 success_symbol = "[❯](magenta)"
 error_symbol = "[❯](red)"
 vimcmd_symbol = "[❮](green)"
-

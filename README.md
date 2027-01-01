@@ -6,6 +6,7 @@ Cross-platform dotfiles for developer environment, managed with [`chezmoi`](http
 ---
 
 See [`GOALS.md`](GOALS.md) for what this repository is trying to achieve.
+See [`TESTING.md`](TESTING.md) for key insights as to how testing is automated.
 
 ## How `chezmoi` Support Works
 
@@ -51,8 +52,8 @@ make tart-test_basic   # macOS VM (Apple Silicon only)
 
 ### Format-on-Edit Hook (Claude Code)
 `.claude/settings.json` wires a `PostToolUse` hook (`.test/fmt-hook.sh`) that formats Python,
-shell, and TOML files with `ruff`/`shfmt`/`taplo` after Claude Code writes or edits them. None of
-those tools need to be installed on your machine — they run inside a persistent Docker container
+Bash, and TOML files (not templates) with `ruff`/`shfmt`/`taplo` after Claude Code writes or edits them. The hook needs `jq`; none of
+those formatters need to be installed on your machine — they run inside a persistent Docker container
 instead (see `TESTING.md` for why it's persistent rather than disposable like `docker-*`/`tart-*`).
 
 This is **opt-in per session, not automatic**:

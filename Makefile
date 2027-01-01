@@ -39,10 +39,10 @@ setup_lint: packages_lint setup_chezmoi ## Install lint tools
 # Packages come first: installing chezmoi needs curl
 packages_lint:
 ifeq ($(UNAME),Darwin)
-	brew install shellcheck actionlint uv
+	brew install shellcheck actionlint uv jq
 else
 	$(SUDO) apt-get update
-	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git python3 python3-pytest python3-pytest-cov
+	$(SUDO) env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends curl ca-certificates shellcheck git jq python3 python3-pytest python3-pytest-cov
 	@command -v uv >/dev/null || { curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$(BIN)" UV_NO_MODIFY_PATH=1 sh; }
 	@$(P) command -v actionlint >/dev/null || { mkdir -p "$(BIN)"; \
 	  curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash \

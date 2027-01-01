@@ -1,7 +1,7 @@
 # Working in this repository
 
 Read `GOALS.md` before making changes, and `TESTING.md` before changing tests.
-`README.md` describes the layout and usage. `TODO.md` captures planed work.
+`README.md` describes the layout and usage. `TODO.md` captures planned work.
 
 ## Rules
 
@@ -10,4 +10,4 @@ Read `GOALS.md` before making changes, and `TESTING.md` before changing tests.
 * Test with `make docker-<target>` before committing.
 * Do not run `chezmoi apply`, `install-packages` or `apply_*` targets on this machine without asking.
 * Work on a branch and open a pull request; do not push to `main`.
-* Keep documention updated, as new features are added.
+* Keep documentation updated, as new features are added.

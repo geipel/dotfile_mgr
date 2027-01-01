@@ -80,6 +80,10 @@ When adding a target to a group in the `Makefile`, add its step to the workflow 
 * `fmt up` only builds the image and creates the container the first time; if the container
   already exists it just `docker start`s it, even if `.test/fmt.Dockerfile` changed since. Run
   `fmt_down` then `fmt_up` to pick up Dockerfile edits.
+* The hook skips `*.tmpl` files and `.chezmoiexternal.toml`: template syntax is not valid shell or
+  TOML, and `shfmt` rewrites some templates badly. Zsh files are all templates, so none are formatted.
+* Formatter style comes from `.editorconfig` (`shfmt`), `.taplo.toml` and `ruff.toml`.
+* The hook always exits successfully, so formatting failures (or a missing `jq`) are silent.
 * A brand-new `.claude/settings.json` (or a hook added to it) is not picked up by reopening
   `/hooks` alone — that only reloads hooks Claude Code already knew about. It took a full Claude
   Code session restart before the `PostToolUse` hook started firing; edits made after only
