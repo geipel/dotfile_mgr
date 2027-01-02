@@ -3,8 +3,16 @@ line-length = 120
 target-version = "py39" # macOS system Python runs dotfile_mgr.py
 
 [lint]
-select = ["E", "W", "F", "I", "B", "UP", "C90"]
+select = ["E", "W", "F", "I", "B", "UP", "C90", "TID", "PLC0415", "RUF022"]
 ignore = ["E402"]
+
+# Imports: absolute, at the top of the file, sorted into stdlib / third party / first party
+[lint.isort]
+known-first-party = ["dotfile_mgr", "dotinstall"]
+required-imports = ["from __future__ import annotations"]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [lint.mccabe]
 max-complexity = 5

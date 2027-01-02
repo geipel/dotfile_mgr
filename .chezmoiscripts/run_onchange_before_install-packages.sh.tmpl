@@ -1,73 +1,32 @@
 {{- $isDarwin := eq .chezmoi.os "darwin" -}}
 {{- $isUbuntu := and (eq .chezmoi.os "linux") (eq (get .chezmoi.osRelease "id") "ubuntu") -}}
 {{- if and .installPackages (not .isContainer) (or $isDarwin $isUbuntu) -}}
+{{- $catalog := dict "groups" .groups "tools" .tools "intelBrew" .intelBrew | toJson -}}
 #!/bin/bash
+# Runs the installer (dotinstall/) whenever the tool catalog below changes.
 set -euo pipefail
-
-# Trigger re-run when package lists change:
-# darwin.brew: {{ .packages.darwin.brew | toJson }}
-# darwin.port: {{ .packages.darwin.port | toJson }}
-# ubuntu:       {{ .packages.ubuntu | toJson }}
-
 {{- if $isDarwin }}
-sudo -v
-( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
-trap 'sudo -k' EXIT
 
-  {{- if eq (includeTemplate "package-manager" .) "brew" }}
-{{- if eq .chezmoi.arch "arm64" }}
-export PATH="/opt/homebrew/bin:$PATH"
-if [[ ! -x /opt/homebrew/bin/brew ]]; then
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    eval "$(/opt/homebrew/bin/brew shellenv)"
+# python3 comes with the Xcode command line tools
+if ! xcode-select -p >/dev/null 2>&1; then
+    xcode-select --install || true
+    echo "Finish installing the command line tools, then run 'chezmoi apply' again." >&2
+    exit 1
 fi
 {{- else }}
-export PATH="/usr/local/bin:$PATH"
-{{- end }}
 
-brew update
-brew bundle --file=/dev/stdin <<EOF_BREW
-# Take over apps that were installed by hand, instead of failing
-cask_args adopt: true
-{{- range .packages.darwin.brew.taps }}
-tap {{ . | quote }}
-{{- end }}
-{{- range .packages.darwin.brew.brews }}
-brew {{ . | quote }}
-{{- end }}
-{{- range .packages.darwin.brew.casks }}
-cask {{ . | quote }}
-{{- end }}
-EOF_BREW
-brew upgrade
-
-  {{- else }}
-export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
-sudo port selfupdate
-# shellcheck disable=SC2086
-sudo port install {{ .packages.darwin.port.ports | join " " }}
-sudo port select --set python python314
-sudo port select --set python3 python314
-sudo port upgrade outdated || true
-  {{- end }}
-
-{{- else if $isUbuntu }}
-sudo -v
-( while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done ) 2>/dev/null &
-trap 'sudo -k' EXIT
-
-sudo apt-get update
-# shellcheck disable=SC2086
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y {{ .packages.ubuntu.apts | join " " }}
-
-# mise is not in the Ubuntu repositories; use its official installer
-export PATH="$HOME/.local/bin:$PATH"
-if ! command -v mise >/dev/null 2>&1; then
-    curl -fsSL https://mise.run | sh
+if ! command -v python3 >/dev/null 2>&1; then
+    sudo apt-get update
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y python3
 fi
-
-{{- else }}
-echo "No package list configured for OS '{{ .chezmoi.os }}' / arch '{{ .chezmoi.arch }}'." >&2
-exit 1
 {{- end }}
+
+DOTFILES_CATALOG=$(cat <<'CATALOG'
+{{ $catalog }}
+CATALOG
+)
+export DOTFILES_CATALOG
+
+cd {{ .chezmoi.sourceDir | squote }}
+PYTHONDONTWRITEBYTECODE=1 python3 -m dotinstall install
 {{- end }}
