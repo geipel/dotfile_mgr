@@ -30,9 +30,9 @@ Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or
 * [ ] When prompted `Install OS packages (Homebrew/MacPorts/APT)?`, answer **`y`** (`true`).
 * [ ] Confirm `chezmoi data` reflects `"installPackages": true` and `"isContainer": false`.
 * [ ] Verify `run_onchange_before_install-packages.sh` completes cleanly without `sudo` or TTY errors:
-  * [ ] **macOS (`arm64`):** Installs Homebrew (if absent) and runs `brew bundle` + `brew upgrade`.
-  * [ ] **macOS (`amd64` / other):** Runs `sudo port selfupdate`, installs MacPorts packages, and selects Python.
-  * [ ] **Ubuntu:** Runs `sudo apt-get update` and installs all APT packages from `.chezmoidata.toml`.
+  * [ ] **macOS (`arm64`):** Installs Homebrew (if absent) and the selected tools.
+  * [ ] **macOS (`amd64` / other):** Installs the selected MacPorts ports and selects Python.
+  * [ ] **Ubuntu:** Installs the selected APT packages.
 * [ ] Verify `run_onchange_after_mise-install.sh` installs all tools listed in `~/.config/mise/config.toml` (`python`, `uv`, `node`, `actionlint`).
 
 ---
@@ -64,7 +64,7 @@ Open a brand-new login shell (`exec zsh -l` or `exec bash -l`) and verify every 
 ## 4. Verify Idempotency & On-Demand Helper
 
 * [ ] Run `chezmoi apply` a second time and verify it finishes immediately **without** re-running `run_onchange_before_install-packages.sh` or `run_onchange_after_mise-install.sh`.
-* [ ] Run `~/.local/bin/install-packages` manually and verify it executes the OS package sync cleanly on demand.
+* [ ] Run `make install` again and confirm it reports no changes.
 * [ ] Clean up the temporary macOS user account or delete the test VM (`multipass delete dotfiles-test && multipass purge`).
 
 ---
@@ -83,3 +83,11 @@ Deferred from the initial implementation (`.claude/settings.json`, `.test/fmt-ho
 * [ ] Consider having `fmt_up` detect a changed `.test/fmt.Dockerfile` and rebuild automatically,
   instead of requiring a manual `fmt_down` first (see the limitation noted in `TESTING.md`).
 
+---
+
+## 6. Installer Follow-ups
+
+* [ ] Add `clangd`, `clang-tidy` and `valgrind` (Linux only).
+* [ ] Find MacPorts names for `clang-format`, `mypy` and `ty`.
+* [ ] Offer Chrome, VS Code and the Claude desktop app on Ubuntu (they need extra APT repositories).
+* [ ] Confirm every package name with a real install on each platform.

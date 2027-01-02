@@ -1,5 +1,7 @@
 """Which files the format-on-edit hook hands to which formatter."""
 
+from __future__ import annotations
+
 import json
 import os
 import subprocess

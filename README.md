@@ -20,10 +20,38 @@ See [`TESTING.md`](TESTING.md) for key insights as to how testing is automated.
   * `dot_config/mise/config.toml` defines cross-platform developer runtimes and CLI tools (`python`, `uv`, `node`, and `actionlint`).
   * `.chezmoiexternal.toml` downloads the Pure prompt on Linux.
 * **Automated `run_onchange_` Scripts (`.chezmoiscripts/`):**
-  * `run_onchange_before_install-packages.sh.tmpl`: Runs before dotfiles are applied whenever `.chezmoidata.toml` changes—**only if** `installPackages = true` and `isContainer = false`. Installs Homebrew (if missing) and syncs `brew bundle`, MacPorts, or APT packages.
+  * `run_onchange_before_install-packages.sh.tmpl`: Runs the installer before dotfiles are applied whenever the tool list in `.chezmoidata.toml` changes, **only if** `installPackages = true` and `isContainer = false`.
   * `run_onchange_after_mise-install.sh.tmpl`: Runs after files are applied whenever `dot_config/mise/config.toml` changes, installing or updating `mise`-managed tools.
-* **On-Demand Package Sync (`~/.local/bin/install-packages`):**
-  * `dot_local/bin/executable_install-packages.tmpl` renders an executable helper script into `~/.local/bin/install-packages` so you can install or update OS packages manually at any time, even if you answered `false` during `chezmoi init`.
+* **Installer (`dotinstall/`):** see below.
+
+## Installing Tools
+
+```bash
+make install ARGS=--dry-run   # Try the menu: nothing is installed, removed or saved
+make install                  # Choose what to install or remove
+make upgrade                  # Upgrade installed packages and mise tools
+```
+
+Tools are listed in groups in `.chezmoidata.toml`. The `core` and `dev` groups are selected by default;
+`desktop` is not. The menu shows what is installed, and lets you select or unselect a group or a
+single tool. To unselect `dev`, press its number until the action reads `skip` (nothing installed yet)
+or `uninstall` (to remove what is there).
+
+* The installer may manage **anything in its list**, including tools you installed by hand.
+  Choosing `uninstall` removes them. You always see the plan and confirm it first.
+* A hand-installed cask app is first adopted by Homebrew, then uninstalled. Anything else installed
+  outside the package manager is reported, for you to remove by hand.
+* Tools the system or dotfiles depend on (such as `git`, `zsh`, `python` and `mise`) are never removed.
+* Unselecting is remembered per machine in `~/.config/dotinstall/state.json`. A new tool added to a
+  default group is installed on the next run; elsewhere it shows as missing until you choose it.
+* Without a terminal (or with `ARGS=--yes`) it applies the saved choices, else the default groups,
+  and never uninstalls. `ARGS="--yes --groups desktop"` adds groups.
+* Optional `mise` tools go in `~/.config/mise/conf.d/dotinstall.toml`. Always-on ones stay in
+  `dot_config/mise/config.toml`.
+
+**Architecture:** `catalog.py` reads the tool list and picks the package manager, `backends/` has one
+module per manager, `plan.py` decides and performs changes, `menu.py` is the user interface and
+`state.py` the saved choices. Nothing in it is templated, so Ruff and `pytest` cover it directly.
 
 ---
 
@@ -97,9 +125,9 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 
 | Platform | Package Strategy | Behavior |
 | :--- | :--- | :--- |
-| **macOS with Homebrew, or Apple Silicon** | Homebrew (`brew bundle`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; bootstraps Homebrew if missing and installs CLI tools + GUI casks. |
-| **Intel macOS without Homebrew** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; updates ports tree, installs CLI tools, and selects `python314`. |
-| **Ubuntu Linux (Host)** | APT (`apt-get`) | Optional via `installPackages` prompt or `~/.local/bin/install-packages`; installs core shell, Python, Docker, modern CLI utilities, and `mise` (official installer). Requires 26.04 or newer. |
+| **macOS with Homebrew, or Apple Silicon** | Homebrew (`brew bundle`) | Optional via `installPackages` prompt or `make install`; bootstraps Homebrew if missing; CLI tools and GUI casks. |
+| **Intel macOS without Homebrew** | MacPorts (`sudo port`) | Optional via `installPackages` prompt or `make install`; CLI tools; selects `python314`. |
+| **Ubuntu Linux (Host)** | APT (`apt-get`) | Optional via `installPackages` prompt or `make install`; core shell, Python and CLI tools; `mise` via its official installer. Requires 26.04 or newer. |
 | **Containers (Docker / Podman / Dev Containers)** | Skips OS package manager | Detected via `isContainer`; forces `installPackages = false`, applies dotfiles and `mise` tools only, and omits SSH private keys. |
 
 ## Repository Structure
@@ -111,11 +139,10 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── .chezmoiexternal.toml                            # Downloads the Pure prompt on Linux
 ├── .chezmoiignore                                   # Keeps repo-only files out of `$HOME`
 ├── .claude/settings.json                            # Claude Code format-on-edit hook
+├── .chezmoiremove                                 # Files to delete from `$HOME`
 ├── .chezmoiscripts/
-│   ├── run_onchange_before_install-packages.sh.tmpl # OS package install (only if `installPackages = true`)
+│   ├── run_onchange_before_install-packages.sh.tmpl # Runs the installer (only if `installPackages = true`)
 │   └── run_onchange_after_mise-install.sh.tmpl      # Installs mise tools when their config changes
-├── .chezmoitemplates/
-│   └── package-manager                              # Chooses `brew`, `port` or `apt`
 ├── .editorconfig                                    # Shell formatting style
 ├── .github/workflows/ci.yml                         # CI: runs `Makefile` targets
 ├── .gitignore                                       # Files Git does not track
@@ -128,15 +155,16 @@ Both Zsh and Bash split configuration across multiple files to separate **enviro
 ├── dot_config/
 │   ├── mise/config.toml                             # Global tools (python, uv, node, actionlint)
 │   └── starship.toml                                # Bash prompt, styled like Pure
-├── dot_local/bin/
-│   └── executable_install-packages.tmpl             # On-demand package install and update
 ├── dot_bash_profile.tmpl                            # Bash login setup
 ├── dot_bashrc.tmpl                                  # Bash interactive config
 ├── dot_zshenv.tmpl                                  # Zsh environment
 ├── dot_zprofile.tmpl                                # Zsh login setup
 ├── dot_zshrc.tmpl                                   # Zsh interactive config
 ├── dot_gitconfig.tmpl                               # Git config, using delta when present
+├── dotinstall/                                    # Interactive installer (`make install`)
+│   └── backends/                                  # Homebrew, MacPorts, APT and mise
 ├── tests/
+│   ├── test_dotinstall.py                           # `pytest` tests for the installer
 │   ├── test_dotfile_mgr.py                          # `pytest` tests for the helper
 │   └── test_fmt_hook.py                             # `pytest` tests for the format hook
 ├── dotfile_mgr.py                                   # Runs `make` targets in Docker or Tart; manages the format container

@@ -29,6 +29,16 @@ help: ## Show targets
 	@echo
 	@grep -hE '^[a-z_]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-28s %s\n", $$1, $$2}'
 
+# --- install (changes this machine, after asking) ----------------------------
+
+DOTINSTALL := PYTHONDONTWRITEBYTECODE=1 python3 -m dotinstall
+
+install: ## Choose tools to install or remove (try ARGS=--dry-run first)
+	@$(DOTINSTALL) install $(ARGS)
+
+upgrade: ## Upgrade installed packages and mise tools (ARGS=--dry-run)
+	@$(DOTINSTALL) upgrade $(ARGS)
+
 # --- setup -------------------------------------------------------------------
 
 setup_chezmoi:
@@ -59,7 +69,7 @@ endif
 
 # --- lint --------------------------------------------------------------------
 
-lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_package_manager lint_gitconfig_nodelta lint_gitconfig_delta lint_ruff lint_python ## All lint targets
+lint: lint_workflows lint_toml lint_bash lint_install_scripts lint_gitconfig_nodelta lint_gitconfig_delta lint_ruff lint_python ## All lint targets
 
 lint_workflows: ## actionlint
 	actionlint -color
@@ -72,28 +82,12 @@ lint_bash: ## ShellCheck the Bash dotfiles and mise script
 	$(P) $(CM) execute-template $(DATA) < dot_bashrc.tmpl | shellcheck -s bash -e SC1090,SC1091 -
 	$(P) $(CM) execute-template $(DATA) < .chezmoiscripts/run_onchange_after_mise-install.sh.tmpl | shellcheck -s bash -
 
-lint_install_scripts: ## ShellCheck install scripts for each OS/arch
-	@$(P) for f in .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl dot_local/bin/executable_install-packages.tmpl; do \
-	  for case in 'brew darwin arm64' 'brew darwin amd64' 'port darwin amd64' 'apt linux amd64'; do \
-	    read -r pm os arch <<< "$$case"; \
-	    echo "$$f: $$case"; \
-	    $(CM) execute-template --override-data "{\"installPackages\":true,\"isContainer\":false,\"packageManager\":\"$$pm\",\"chezmoi\":{\"os\":\"$$os\",\"arch\":\"$$arch\",\"osRelease\":{\"id\":\"ubuntu\"}}}" < "$$f" \
-	      | shellcheck -s bash -; \
-	  done; \
+lint_install_scripts: ## ShellCheck the on-change install script for each OS
+	@$(P) for case in 'darwin arm64' 'darwin amd64' 'linux amd64'; do \
+	  read -r os arch <<< "$$case"; echo "$$case"; \
+	  $(CM) execute-template --override-data "{\"installPackages\":true,\"isContainer\":false,\"chezmoi\":{\"os\":\"$$os\",\"arch\":\"$$arch\",\"osRelease\":{\"id\":\"ubuntu\"}}}" \
+	    < .chezmoiscripts/run_onchange_before_install-packages.sh.tmpl | shellcheck -s bash -; \
 	done
-
-lint_package_manager: ## brew on Apple Silicon; on Intel, brew if installed, else port
-	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); touch "$$tmp/brew"; \
-	check() { \
-	  got=$$(PATH="$$tmp" "$$cm" --source="$(CURDIR)" execute-template \
-	    --override-data "{\"intelBrew\":\"$$3\",\"chezmoi\":{\"os\":\"$$1\",\"arch\":\"$$2\"}}" \
-	    '{{ includeTemplate "package-manager" . }}'); \
-	  echo "$$1 $$2, brew at $$3: $$got"; [ "$$got" = "$$4" ] || { echo "expected $$4" >&2; exit 1; }; \
-	}; \
-	check darwin amd64 "$$tmp/brew" brew; \
-	check darwin amd64 "$$tmp/none" port; \
-	check darwin arm64 "$$tmp/none" brew; \
-	check linux amd64 "$$tmp/brew" apt
 
 lint_gitconfig_nodelta: ## gitconfig renders without delta
 	@$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; cm=$$(command -v chezmoi); \
@@ -115,7 +109,7 @@ lint_ruff: ## Python lint and format check
 lint_python: ## pytest with coverage for the helper
 	$(P) tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
 	COVERAGE_FILE="$$tmp/coverage" $(PY) -m pytest -q -p no:cacheprovider \
-	  --cov=dotfile_mgr --cov-report=term-missing --cov-fail-under=90 tests
+	  --cov=dotfile_mgr --cov=dotinstall --cov-report=term-missing --cov-fail-under=90 tests
 
 # NOT part of `lint`: needs a real Docker daemon. Running it under `docker-lint` would be
 # Docker-in-Docker -- that disposable container has no Docker socket of its own.
@@ -144,16 +138,15 @@ apply_container: require_disposable ## Apply and check container detection
 
 apply_full: require_disposable ## Apply with package installs
 	$(CM) init --promptDefaults
-	$(CM) apply --force --override-data '{"isContainer":false,"installPackages":true}'
+	DOTFILES_GROUPS=all $(CM) apply --force --override-data '{"isContainer":false,"installPackages":true}'
 
 verify_files: ## Expected files are deployed, repo files are not
 	@$(P) for f in .zshrc .zprofile .bashrc .bash_profile .gitconfig .config/mise/config.toml .config/starship.toml; do \
 	  test -f "$$HOME/$$f" || { echo "missing $$f" >&2; exit 1; }; done; \
-	test -x "$$HOME/.local/bin/install-packages"; \
-	for f in README.md .github tests; do test ! -e "$$HOME/$$f" || { echo "unexpected $$f" >&2; exit 1; }; done
+	for f in README.md .github tests dotinstall; do test ! -e "$$HOME/$$f" || { echo "unexpected $$f" >&2; exit 1; }; done
 
 verify_syntax: ## Deployed shell files parse
-	@$(P) for f in .bash_profile .bashrc .local/bin/install-packages; do bash -n "$$HOME/$$f"; done; \
+	@$(P) for f in .bash_profile .bashrc; do bash -n "$$HOME/$$f"; done; \
 	for f in .zprofile .zshrc; do zsh -n "$$HOME/$$f"; done
 
 verify_gitconfig: ## Deployed gitconfig is valid

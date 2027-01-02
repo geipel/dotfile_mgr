@@ -101,3 +101,17 @@ When adding a target to a group in the `Makefile`, add its step to the workflow 
 * `cannot set terminal process group` and `no job control` come from interactive shells
   running without a terminal.
 * `which mise` in Zsh prints a shell function, which means activation worked.
+
+## Installer
+
+* `pytest` fakes every external command, so no test installs anything.
+* `make install ARGS=--dry-run` runs the real menu and prints the commands it would run.
+* `apply_full` sets `DOTFILES_GROUPS=all`, so full runs install every group. Without a terminal the
+  installer never shows the menu and never uninstalls.
+* `catalog.py` and the on-change script both must run on Python 3.9 (macOS).
+* Package names are only proven by a real install: a dry run does not check them.
+* With no saved choices, a run without a terminal installs the default groups (`core` and `dev`).
+* Any listed, unprotected tool can be uninstalled, including ones installed by hand. Try changes with
+  `--dry-run` first; tests for uninstall paths use the fake runner only.
+* `--adopt` followed by uninstall for hand-installed cask apps has not been tried on a real Mac.
+  Homebrew can refuse to adopt an app that differs from the cask; that tool is then reported as failed.

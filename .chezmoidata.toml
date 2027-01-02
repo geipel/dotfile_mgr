@@ -1,65 +1,55 @@
 # An Intel Mac uses Homebrew only if it is here (Apple Silicon always uses Homebrew)
 intelBrew = "/usr/local/bin/brew"
 
-[packages.darwin.brew]
-  taps = []
-  brews = [
-    "mise",
-    "pure",
-    "python",
-    "pytest",
-    "uv",
-    "zoxide",
-    "fzf",
-    "ripgrep",
-    "eza",
-    "bat",
-    "git-delta",
-    "actionlint",
-  ]
-  casks = [
-    "google-chrome",
-    "visual-studio-code",
-    "claude",
-    "claude-code",
-    "docker-desktop",
-  ]
+# Tools offered by `make install`. Groups list tool names; default groups start selected.
+[[groups]]
+name = "core"
+description = "Shell, prompt and command line basics the dotfiles rely on"
+default = true
+tools = ["git", "zsh", "curl", "libatomic", "mise", "uv", "python", "python-pip", "python-venv", "pytest",
+    "pure", "starship", "zoxide", "fzf", "ripgrep", "eza", "bat", "git-delta"]
 
-[packages.darwin.port]
-  ports = [
-    "mise",
-    "pure",
-    "python314",
-    "pytest314",
-    "uv",
-    "claude-code",
-    "docker",
-    "docker-compose",
-    "zoxide",
-    "fzf",
-    "ripgrep",
-    "eza",
-    "bat",
-    "git-delta",
-    "actionlint",
-  ]
+[[groups]]
+name = "dev"
+description = "Development tools"
+default = true
+tools = ["tmux", "docker", "claude-code", "actionlint", "ccache", "clang-format", "mypy", "ty"]
 
-[packages.ubuntu]
-  apts = [
-    "curl",
-    "libatomic1",
-    "git",
-    "zsh",
-    "python3",
-    "python3-pip",
-    "python3-venv",
-    "python3-pytest",
-    "docker.io",
-    "zoxide",
-    "fzf",
-    "ripgrep",
-    "bat",
-    "eza",
-    "git-delta",
-    "starship",
-  ]
+[[groups]]
+name = "desktop"
+description = "Desktop applications"
+tools = ["google-chrome", "visual-studio-code", "claude"]
+
+# How to get each tool. Keys: brew, cask, port, apt, mise (optional tool), script (official installer).
+# A tool with no key for a platform is not offered there.
+# protected = never uninstalled; app / command = also counts as installed if found by hand.
+[tools]
+git = { apt = "git", protected = true }
+zsh = { apt = "zsh", protected = true }
+curl = { apt = "curl", protected = true }
+libatomic = { apt = "libatomic1", protected = true }
+mise = { brew = "mise", port = "mise", script = "mise", command = "mise", protected = true }
+uv = { brew = "uv", port = "uv" }
+python = { brew = "python", port = "python314", apt = "python3", protected = true }
+python-pip = { apt = "python3-pip" }
+python-venv = { apt = "python3-venv" }
+pytest = { brew = "pytest", port = "pytest314", apt = "python3-pytest" }
+pure = { brew = "pure", port = "pure" }
+starship = { apt = "starship" }
+zoxide = { brew = "zoxide", port = "zoxide", apt = "zoxide" }
+fzf = { brew = "fzf", port = "fzf", apt = "fzf" }
+ripgrep = { brew = "ripgrep", port = "ripgrep", apt = "ripgrep" }
+eza = { brew = "eza", port = "eza", apt = "eza" }
+bat = { brew = "bat", port = "bat", apt = "bat" }
+git-delta = { brew = "git-delta", port = "git-delta", apt = "git-delta" }
+tmux = { brew = "tmux", port = "tmux", apt = "tmux" }
+docker = { cask = "docker-desktop", port = ["docker", "docker-compose"], apt = "docker.io", app = "Docker.app" }
+claude-code = { cask = "claude-code", port = "claude-code", mise = "claude-code", command = "claude" }
+actionlint = { brew = "actionlint", port = "actionlint" }
+ccache = { brew = "ccache", port = "ccache", apt = "ccache" }
+clang-format = { brew = "clang-format", apt = "clang-format" }
+mypy = { brew = "mypy", apt = "mypy" }
+ty = { brew = "ty", mise = "ty" }
+google-chrome = { cask = "google-chrome", app = "Google Chrome.app" }
+visual-studio-code = { cask = "visual-studio-code", app = "Visual Studio Code.app" }
+claude = { cask = "claude", app = "Claude.app" }
