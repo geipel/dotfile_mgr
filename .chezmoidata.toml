@@ -22,7 +22,7 @@ intelBrew = "/usr/local/bin/brew"
     "visual-studio-code",
     "claude",
     "claude-code",
-    "docker",
+    "docker-desktop",
   ]
 
 [packages.darwin.port]

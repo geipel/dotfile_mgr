@@ -27,6 +27,8 @@ export PATH="/usr/local/bin:$PATH"
 
 brew update
 brew bundle --file=/dev/stdin <<EOF_BREW
+# Take over apps that were installed by hand, instead of failing
+cask_args adopt: true
 {{- range .packages.darwin.brew.taps }}
 tap {{ . | quote }}
 {{- end }}
