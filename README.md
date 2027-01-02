@@ -31,7 +31,7 @@ See [`TESTING.md`](TESTING.md) for key insights as to how testing is automated.
 
 ### Fresh Machine (Automated Bootstrap)
 ```bash
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply geipel/dotfile_mgr
+sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply geipel/dotfile_mgr
 ```
 ### Container / Non-Interactive Setup
 ```bash

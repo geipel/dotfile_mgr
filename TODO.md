@@ -25,7 +25,7 @@ Use this checklist to verify a full, end-to-end `chezmoi` bootstrap on a real or
 
 * [ ] Run the bootstrap command:
   ```bash
-  sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply geipel/dotfile_mgr
+  sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply geipel/dotfile_mgr
   ```
 * [ ] When prompted `Install OS packages (Homebrew/MacPorts/APT)?`, answer **`y`** (`true`).
 * [ ] Confirm `chezmoi data` reflects `"installPackages": true` and `"isContainer": false`.
